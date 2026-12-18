@@ -219,7 +219,15 @@ src/
 
 # Create distribution
 ./gradlew jar
+
+# Install into local Maven repository (no signing key needed)
+./gradlew publishToMavenLocal
 ```
+
+Releases are uploaded to Maven Central through the Sonatype Central Portal with the Gradle plugin
+`com.vanniktech.maven.publish`, either by the GitHub Actions workflow
+`.github/workflows/release.yml` (triggered by a `v*` tag) or locally with
+`./gradlew publishToMavenCentral`. The complete process is described in `RELEASING.md`.
 
 ### Important Implementation Details
 
