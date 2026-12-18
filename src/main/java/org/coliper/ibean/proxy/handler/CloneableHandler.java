@@ -14,14 +14,10 @@
 
 package org.coliper.ibean.proxy.handler;
 
-import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
-import java.util.Collection;
-import java.util.List;
-import java.util.Optional;
+import java.lang.reflect.Proxy;
 import java.util.function.UnaryOperator;
 
-import org.apache.commons.lang3.ObjectUtils;
 import org.coliper.ibean.IBeanFactory;
 import org.coliper.ibean.IBeanFieldMetaInfo;
 import org.coliper.ibean.IBeanTypeMetaInfo;
@@ -31,9 +27,8 @@ import org.coliper.ibean.proxy.ExtensionSupport;
 import org.coliper.ibean.proxy.IBeanContext;
 import org.coliper.ibean.proxy.IBeanFieldAccess;
 import org.coliper.ibean.proxy.ProxyIBeanFactory;
+import org.coliper.ibean.util.DeepCloner;
 import org.coliper.ibean.util.ReflectionUtil;
-
-import com.google.common.base.Throwables;
 
 /**
  * {@link ExtensionHandler} implementation for bean extension interface
@@ -56,90 +51,23 @@ public class CloneableHandler extends StatelessExtensionHandler {
     private final static Method DEEP_CLONE_METHOD =
             ReflectionUtil.lookupInterfaceMethod(CloneableBean.class, s -> s.deepClone());
 
-    // Function that returns a deep clone of a given object.
-    private static final UnaryOperator<Object> CLONE_OPERATOR = new UnaryOperator<Object>() {
-
-        @Override
-        public Object apply(Object obj) {
-            return deepClone(obj);
-        }
-
-        @SuppressWarnings("unchecked")
-        private <T> T deepClone(T obj) {
-            if (obj == null) {
-                return null;
+    /*
+     * Field values are copied directly between the bean value stores of origin
+     * and clone, bypassing getters and setters. So no extension handler logic
+     * is triggered (for example ModificationAware would otherwise mark all
+     * fields of the clone as modified), and the clone keeps the initial
+     * extension state of a newly created bean.
+     */
+    private static void copyFields(IBeanTypeMetaInfo<?> meta, IBeanFieldAccess source,
+            Object targetProxy, UnaryOperator<Object> fieldOperator) {
+        final IBeanFieldAccess target = (IBeanFieldAccess) Proxy.getInvocationHandler(targetProxy);
+        for (IBeanFieldMetaInfo fieldMeta : meta.fieldMetaInfos()) {
+            Object val = source.getFieldValue(fieldMeta);
+            if (fieldOperator != null) {
+                val = fieldOperator.apply(val);
             }
-            if (obj instanceof Collection) {
-                return (T) this.cloneCollection((Collection<?>) obj);
-            }
-            if (obj instanceof Cloneable) {
-                return ObjectUtils.clone(obj);
-            }
-            if (obj instanceof CloneableBean) {
-                return (T) ((CloneableBean<?>) obj).deepClone();
-            }
-            return obj;
+            target.setFieldValue(fieldMeta, val);
         }
-
-        private <T> Object cloneCollection(Collection<T> col) {
-            if (!(col instanceof Cloneable)) {
-                return col;
-            }
-            Collection<T> clone = (Collection<T>) ObjectUtils.clone(col);
-            try {
-                clone.clear();
-            } catch (UnsupportedOperationException e) {
-                // seems that the clone does not like modifications, let's
-                // return the bare clone
-                return clone;
-            }
-            try {
-                for (T originalElement : col) {
-                    clone.add(this.deepClone(originalElement));
-                }
-            } catch (UnsupportedOperationException e) {
-                // Weired! Clear was supported but add is not. Let's return a
-                // fresh copy.
-                return (Collection<T>) ObjectUtils.clone(col);
-            }
-            return clone;
-        }
-    };
-
-    private static void copyFields(IBeanTypeMetaInfo<?> meta, Object sourceBean, Object targetBean,
-            UnaryOperator<Object> fieldOperator) {
-        List<IBeanFieldMetaInfo> f = meta.fieldMetaInfos();
-        for (IBeanFieldMetaInfo fieldMeta : f) {
-            copyField(fieldMeta, sourceBean, targetBean, fieldOperator);
-        }
-    }
-
-    private static void copyField(IBeanFieldMetaInfo fieldMeta, Object sourceBean,
-            Object targetBean, UnaryOperator<Object> fieldOperator) {
-        try {
-            copyFieldThrowing(fieldMeta, sourceBean, targetBean, fieldOperator);
-        } catch (IllegalAccessException | IllegalArgumentException e) {
-            throw new RuntimeException(e);
-        } catch (InvocationTargetException e) {
-            Throwables.throwIfUnchecked(e.getTargetException());
-            throw new RuntimeException(e.getTargetException());
-        }
-    }
-
-    // param fieldOperator is used for manipulating field value
-    private static void copyFieldThrowing(IBeanFieldMetaInfo fieldMeta, Object sourceBean,
-            Object targetBean, UnaryOperator<Object> fieldOperator)
-            throws IllegalAccessException, InvocationTargetException {
-        Object val = fieldMeta.getterMethod().invoke(sourceBean);
-        // if value is wrapped into an Optional, unwrap first
-        if (val instanceof Optional && fieldMeta.fieldType() != Optional.class) {
-            final Optional<?> opt = (Optional<?>) val;
-            val = opt.orElse(null);
-        }
-        if (val != null && fieldOperator != null) {
-            val = fieldOperator.apply(val);
-        }
-        fieldMeta.setterMethod().invoke(targetBean, val);
     }
 
     /*
@@ -154,30 +82,35 @@ public class CloneableHandler extends StatelessExtensionHandler {
     public Object handleExtendedInterfaceCall(IBeanContext<?> context, IBeanFieldAccess bean,
             Object proxyInstance, Method method, Object[] params) throws Throwable {
         if (CLONE_METHOD.equals(method)) {
-            return this.handleCloneCall(context, proxyInstance);
+            return this.handleCloneCall(context, bean);
         }
         if (DEEP_CLONE_METHOD.equals(method)) {
-            return this.handleDeepCloneCall(context, proxyInstance);
+            return this.handleDeepCloneCall(context, bean, proxyInstance);
         }
         throw new UnsupportedOperationException("unexpected call of " + method);
     }
 
-    @SuppressWarnings("unchecked")
-    private Object handleCloneCall(IBeanContext<?> context, Object proxyInstance) throws Throwable {
+    private Object handleCloneCall(IBeanContext<?> context, IBeanFieldAccess bean) {
         final Object clone = context.beanFactory().create(context.metaInfo().beanType());
-        UnaryOperator<Object> fieldOperator = null; // no manipulation of copied
-                                                    // field
-        copyFields((IBeanTypeMetaInfo<Object>) context.metaInfo(), proxyInstance, clone,
-                fieldOperator);
+        copyFields(context.metaInfo(), bean, clone, null /* no deep cloning */);
         return clone;
     }
 
-    @SuppressWarnings("unchecked")
-    private Object handleDeepCloneCall(IBeanContext<?> context, Object proxyInstance)
-            throws Throwable {
-        final Object clone = context.beanFactory().create(context.metaInfo().beanType());
-        copyFields((IBeanTypeMetaInfo<Object>) context.metaInfo(), proxyInstance, clone,
-                CLONE_OPERATOR);
-        return clone;
+    // See DeepCloner for the pattern used for cycle detection.
+    private Object handleDeepCloneCall(IBeanContext<?> context, IBeanFieldAccess bean,
+            Object proxyInstance) {
+        DeepCloner.enter();
+        try {
+            final Object existing = DeepCloner.existingClone(proxyInstance);
+            if (existing != null) {
+                return existing;
+            }
+            final Object clone = context.beanFactory().create(context.metaInfo().beanType());
+            DeepCloner.registerClone(proxyInstance, clone);
+            copyFields(context.metaInfo(), bean, clone, DeepCloner::deepClone);
+            return clone;
+        } finally {
+            DeepCloner.exit();
+        }
     }
 }

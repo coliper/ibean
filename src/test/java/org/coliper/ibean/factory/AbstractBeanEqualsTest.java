@@ -7,10 +7,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import java.util.Objects;
+
 import org.coliper.ibean.BeanTypeWithCustomEquals;
 import org.coliper.ibean.EmptyBean;
 import org.coliper.ibean.EmptyBeanImpl;
-import org.coliper.ibean.IBean;
 import org.coliper.ibean.PrimitivesBeanClassic;
 import org.coliper.ibean.PrimitivesBeanClassicImpl;
 import org.coliper.ibean.SampleBeanClassic;
@@ -216,11 +217,11 @@ public abstract class AbstractBeanEqualsTest extends AbstractFactoryTest {
 
     @Test
     public void testCustomEquals() {
-        BeanTypeWithCustomEquals bean1 = IBean.newOf(BeanTypeWithCustomEquals.class);
+        BeanTypeWithCustomEquals bean1 = this.factory.create(BeanTypeWithCustomEquals.class);
         bean1.setId("#1");
         bean1.setName("John");
 
-        BeanTypeWithCustomEquals bean2 = IBean.newOf(BeanTypeWithCustomEquals.class);
+        BeanTypeWithCustomEquals bean2 = this.factory.create(BeanTypeWithCustomEquals.class);
         bean2.setId("#2");
         bean2.setName("John");
 
@@ -229,5 +230,60 @@ public abstract class AbstractBeanEqualsTest extends AbstractFactoryTest {
         bean2.setId("#1");
         bean2.setName("Mary");
         assertThat(bean1.equals(bean2)).isTrue();
+        assertThat(bean1.hashCode()).isEqualTo(bean2.hashCode());
+    }
+
+    @SuppressWarnings("unlikely-arg-type")
+    @Test
+    public void testCustomEqualsWithIncompatibleArgument() {
+        // _equals() of BeanTypeWithCustomEquals takes a BeanTypeWithCustomEquals,
+        // so other types and null cannot be passed on to it
+        BeanTypeWithCustomEquals bean = this.factory.create(BeanTypeWithCustomEquals.class);
+        bean.setId("#1");
+
+        assertThat(bean.equals(null)).isFalse();
+        assertThat(bean.equals("#1")).isFalse();
+        assertThat(bean.equals(this.factory.create(EmptyBean.class))).isFalse();
+    }
+
+    public static interface BeanWithObjectCustomEquals {
+        String getId();
+
+        void setId(String id);
+
+        String getName();
+
+        void setName(String n);
+
+        // variant with Object parameter as shown in the documentation
+        default boolean _equals(Object other) {
+            if (!(other instanceof BeanWithObjectCustomEquals)) {
+                return false;
+            }
+            return Objects.equals(this.getId(), ((BeanWithObjectCustomEquals) other).getId());
+        }
+
+        default int _hashCode() {
+            return Objects.hashCode(this.getId());
+        }
+    }
+
+    @SuppressWarnings("unlikely-arg-type")
+    @Test
+    public void testCustomEqualsWithObjectParameter() {
+        BeanWithObjectCustomEquals bean1 = this.factory.create(BeanWithObjectCustomEquals.class);
+        bean1.setId("#1");
+        bean1.setName("John");
+        BeanWithObjectCustomEquals bean2 = this.factory.create(BeanWithObjectCustomEquals.class);
+        bean2.setId("#1");
+        bean2.setName("Mary");
+
+        assertThat(bean1.equals(bean2)).isTrue();
+        assertThat(bean1.hashCode()).isEqualTo(bean2.hashCode());
+        assertThat(bean1.equals(null)).isFalse();
+        assertThat(bean1.equals("#1")).isFalse();
+
+        bean2.setId("#2");
+        assertThat(bean1.equals(bean2)).isFalse();
     }
 }

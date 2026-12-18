@@ -73,9 +73,13 @@ public interface CloneableBean<T> extends Cloneable {
      * </li> 
      * </ul>
      * 
-     * {@link #deepClone()} has no cycle detection. If you need cycle detection or a more 
-     * sophisticated cloning use one of the deep cloning Java frameworks out there.
-     *  
+     * Within one {@link #deepClone()} call every object is cloned only once. Objects that are
+     * referenced several times, also via reference cycles, are replaced by the same clone, so
+     * the cloned object graph has the same structure as the original one. Like with
+     * {@link #clone()} the cloned beans have the initial state on any extension interface.
+     * If you need a more sophisticated cloning use one of the deep cloning Java frameworks
+     * out there.
+     *
      * @return an IBean of the same type
      */
     T deepClone();

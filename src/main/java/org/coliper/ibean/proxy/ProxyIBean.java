@@ -224,8 +224,14 @@ class ProxyIBean<T> implements InvocationHandler, IBeanFieldAccess {
 
     private Object handleEqualsMethod(Object proxy, Method method, Object other) throws Throwable {
         if (this.context.metaInfo().customEqualsMethod().isPresent()) {
-            return this.invokeBeanTypeDefaultMethod(proxy,
-                    this.context.metaInfo().customEqualsMethod().get(), other);
+            final Method customEquals = this.context.metaInfo().customEqualsMethod().get();
+            // The parameter of _equals may be of any type, for example Object or
+            // the bean type. Arguments not of that type (including null) cannot
+            // be equal and are not passed on.
+            if (!customEquals.getParameterTypes()[0].isInstance(other)) {
+                return Boolean.FALSE;
+            }
+            return this.invokeBeanTypeDefaultMethod(proxy, customEquals, other);
         }
         if (!CycleGuard.enter(proxy, CycleGuard.EQUALS)) {
             return Boolean.valueOf(CycleGuard.EQUALS_IF_CYCLE);

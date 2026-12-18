@@ -151,7 +151,11 @@
  * <p>{@code equals()} and {@code hashCode()} can both be customized. This is done by
  * providing default interface methods named {@code _equals} respectively 
  * {@code _hashCode}
- * with exactly the same signatures as the default Object methods. You can provide both methods
+ * with the same signatures as the default Object methods. The parameter of {@code _equals} may
+ * also be of a more specific type than {@code Object}, for example the bean type itself.
+ * {@code equals()} then returns {@code false} for any argument that is not of that type
+ * without calling {@code _equals}; {@code _equals} is never called with {@code null}.
+ * You can provide both methods
  * or only just one but as {@code equals()} and {@code hashCode()} are related you 
  * have to take care that equal beans return the same hash code.<br>
  * You can either provide customizations for individual instances or you can also create a super

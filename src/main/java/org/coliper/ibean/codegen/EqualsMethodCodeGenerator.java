@@ -60,11 +60,23 @@ class EqualsMethodCodeGenerator {
         return methodBuilder.build();
     }
 
+    /*
+     * The parameter of the custom _equals method may be of any type, for example
+     * Object or the bean type itself. Arguments that are not of that type
+     * (including null) cannot be equal and are not passed on.
+     */
     private CodeBlock createCustomEqualsCallBlock() {
-        CodeBlock block = CodeBlock.builder()
-                .addStatement("return $L()", this.metaInfo.customEqualsMethod().get().getName())
+        final Method customEquals = this.metaInfo.customEqualsMethod().get();
+        final Class<?> paramType = customEquals.getParameterTypes()[0];
+        //@formatter:off
+        return CodeBlock.builder()
+                .beginControlFlow("if (!($L instanceof $T))", ARGUMENT_NAME, paramType)
+                .addStatement("return false")
+                .endControlFlow()
+                .addStatement("return $L(($T)$L)", customEquals.getName(), paramType,
+                        ARGUMENT_NAME)
                 .build();
-        return block;
+        //@formatter:on
     }
 
     private CodeBlock createDefaultEqualsBlock() {

@@ -18,14 +18,16 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.apache.commons.lang3.ObjectUtils;
 import org.coliper.ibean.IBeanFieldMetaInfo;
 import org.coliper.ibean.IBeanTypeMetaInfo;
 import org.coliper.ibean.codegen.BeanCodeElements;
+import org.coliper.ibean.codegen.CommonCodeSnippets;
 import org.coliper.ibean.codegen.ExtensionCodeGenerator;
 import org.coliper.ibean.codegen.JavaPoetUtil;
 import org.coliper.ibean.extension.CloneableBean;
 import org.coliper.ibean.proxy.ExtensionHandler;
+import org.coliper.ibean.util.CycleGuard;
+import org.coliper.ibean.util.DeepCloner;
 import org.coliper.ibean.util.ReflectionUtil;
 
 import com.palantir.javapoet.MethodSpec;
@@ -52,17 +54,25 @@ public class CloneableBeanExtensionCodeGenerator implements ExtensionCodeGenerat
         return ret;
     }
 
+    /*
+     * Clones are created with "new" instead of super.clone(): super.clone()
+     * would also copy the state of extension interfaces (like the frozen flag or
+     * the modification flags, the latter even as an array shared between clone
+     * and origin). A new instance has the initial extension state, as it is set
+     * up by field initializers. Bean properties are copied directly into the
+     * fields of the clone, so no setter logic of any extension is triggered.
+     */
     private MethodSpec createCloneMethod(IBeanTypeMetaInfo<?> beanMeta,
             BeanCodeElements beanCodeElements) {
         MethodSpec.Builder builder = JavaPoetUtil.methodSpecBuilderFromOverride(CLONE_METHOD);
         builder.returns(beanMeta.beanType());
-        //@formatter:off
-        builder.beginControlFlow("try")
-                .addStatement("return ($T)super.clone()", beanMeta.beanType())
-                .nextControlFlow("catch ($T ex)", CloneNotSupportedException.class)
-                .addStatement("throw new RuntimeException(\"unexpected\", ex)")
-                .endControlFlow();
-        //@formatter:on
+        addNewInstanceCode(builder, beanCodeElements);
+        for (IBeanFieldMetaInfo fieldMeta : beanMeta.fieldMetaInfos()) {
+            final String fieldName =
+                    beanCodeElements.fieldNameFromPropertyName(fieldMeta.fieldName());
+            builder.addStatement("clone.$L = this.$L", fieldName, fieldName);
+        }
+        builder.addStatement("return clone");
         return builder.build();
     }
 
@@ -71,39 +81,50 @@ public class CloneableBeanExtensionCodeGenerator implements ExtensionCodeGenerat
         final MethodSpec.Builder builder =
                 JavaPoetUtil.methodSpecBuilderFromOverride(DEEP_CLONE_METHOD);
         builder.returns(beanMeta.beanType());
+        // See DeepCloner for the pattern used for cycle detection.
         //@formatter:off
-        builder.addStatement("final $L clone", beanCodeElements.beanClassName())
+        builder.addStatement("$T.enter()", DeepCloner.class)
                 .beginControlFlow("try")
-                .addStatement("clone = ($L)super.clone()", beanCodeElements.beanClassName())
-                .nextControlFlow("catch ($T ex)", CloneNotSupportedException.class)
-                .addStatement("throw new RuntimeException(\"unexpected\", ex)")
-                .endControlFlow()
-                .addStatement("Object tmpVal");
+                .addStatement("final Object existing = $T.existingClone(this)", DeepCloner.class)
+                .beginControlFlow("if (existing != null)")
+                .addStatement("return ($T)existing", beanMeta.beanType())
+                .endControlFlow();
         //@formatter:on
+        addNewInstanceCode(builder, beanCodeElements);
+        builder.addStatement("$T.registerClone(this, clone)", DeepCloner.class);
         for (IBeanFieldMetaInfo fieldMeta : beanMeta.fieldMetaInfos()) {
-            final String internalFieldName =
+            final String fieldName =
                     beanCodeElements.fieldNameFromPropertyName(fieldMeta.fieldName());
-            addDeepCloneCodeForField(builder, internalFieldName, fieldMeta.fieldType());
+            addDeepCloneCodeForField(builder, fieldName, fieldMeta.fieldType());
         }
-        builder.addStatement("return clone");
+        //@formatter:off
+        builder.addStatement("return clone")
+                .nextControlFlow("finally")
+                .addStatement("$T.exit()", DeepCloner.class)
+                .endControlFlow();
+        //@formatter:on
         return builder.build();
     }
 
-    private void addDeepCloneCodeForField(final MethodSpec.Builder builder,
-            final String internalFieldName, Class<?> fieldType) {
-        if (fieldType.isPrimitive()) {
+    private static void addNewInstanceCode(MethodSpec.Builder builder,
+            BeanCodeElements beanCodeElements) {
+        builder.addStatement("final $L clone = new $L()", beanCodeElements.beanClassName(),
+                beanCodeElements.beanClassName());
+        builder.addStatement("clone.$L = this.$L", CommonCodeSnippets.FACTORY_FIELD_NAME,
+                CommonCodeSnippets.FACTORY_FIELD_NAME);
+    }
+
+    private static void addDeepCloneCodeForField(final MethodSpec.Builder builder,
+            final String fieldName, Class<?> fieldType) {
+        // Values of immutable types (primitives, String, enums, java.time
+        // etc.) can be shared. Arrays of primitives are acyclic but mutable, so
+        // they still get cloned.
+        if (CycleGuard.isAcyclicType(fieldType) && !fieldType.isArray()) {
+            builder.addStatement("clone.$L = this.$L", fieldName, fieldName);
             return;
         }
-        //@formatter:off
-        builder.addStatement("tmpVal = this.$L", internalFieldName)
-                .beginControlFlow("if (tmpVal != null && tmpVal instanceof $T)", CloneableBean.class)
-                .addStatement("tmpVal = (($T)tmpVal).deepClone()", CloneableBean.class) 
-                .addStatement("clone.$L = ($T)tmpVal", internalFieldName, fieldType)
-                .nextControlFlow("else")
-                .addStatement("clone.$L = ($T)$T.cloneIfPossible(this.$L)",
-                        internalFieldName, fieldType, ObjectUtils.class, internalFieldName)
-                .endControlFlow();
-        //@formatter:on
+        builder.addStatement("clone.$L = ($T)$T.deepClone(this.$L)", fieldName, fieldType,
+                DeepCloner.class, fieldName);
     }
 
 }
