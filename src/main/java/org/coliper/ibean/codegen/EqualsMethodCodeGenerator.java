@@ -20,6 +20,7 @@ import java.util.Collection;
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.reflect.MethodUtils;
 import org.coliper.ibean.IBeanTypeMetaInfo;
+import org.coliper.ibean.util.CycleGuard;
 
 import com.palantir.javapoet.CodeBlock;
 import com.palantir.javapoet.MethodSpec;
@@ -98,7 +99,19 @@ class EqualsMethodCodeGenerator {
                     .append(")");
         }
         statement.append("$Z.isEquals()");
+        if (!CommonCodeSnippets.needsCycleGuard(this.metaInfo)) {
+            codeBuilder.addStatement(statement.toString(), EqualsBuilder.class);
+            return;
+        }
+        codeBuilder.beginControlFlow("if (!$T.enter(this, $T.EQUALS))", CycleGuard.class,
+                CycleGuard.class);
+        codeBuilder.addStatement("return $T.EQUALS_IF_CYCLE", CycleGuard.class);
+        codeBuilder.endControlFlow();
+        codeBuilder.beginControlFlow("try");
         codeBuilder.addStatement(statement.toString(), EqualsBuilder.class);
+        codeBuilder.nextControlFlow("finally");
+        codeBuilder.addStatement("$T.exit()", CycleGuard.class);
+        codeBuilder.endControlFlow();
     }
 
 }

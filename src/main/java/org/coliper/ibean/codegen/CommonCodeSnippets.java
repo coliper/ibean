@@ -14,6 +14,10 @@
 
 package org.coliper.ibean.codegen;
 
+import org.coliper.ibean.IBeanFieldMetaInfo;
+import org.coliper.ibean.IBeanTypeMetaInfo;
+import org.coliper.ibean.util.CycleGuard;
+
 /**
  * @author alex@coliper.org
  *
@@ -24,4 +28,18 @@ public abstract class CommonCodeSnippets {
     public static final String TEMP_VALUE_VARIABLE_NAME = "value";
     public static final String FACTORY_FIELD_NAME = "factory";
     public static final String EXTENSION_SPECIFIC_FIELD_NAME_PREFIX = "$_";
+
+    /**
+     * Tells if generated {@code equals()} and {@code hashCode()} of the given
+     * bean type need {@link CycleGuard} protection, which is the case if at
+     * least one field may reference other beans.
+     */
+    static boolean needsCycleGuard(IBeanTypeMetaInfo<?> metaInfo) {
+        for (IBeanFieldMetaInfo field : metaInfo.fieldMetaInfos()) {
+            if (!CycleGuard.isAcyclicType(field.fieldType())) {
+                return true;
+            }
+        }
+        return false;
+    }
 }

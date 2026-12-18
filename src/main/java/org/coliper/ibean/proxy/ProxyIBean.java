@@ -32,7 +32,7 @@ import org.apache.commons.lang3.ClassUtils;
 import org.apache.commons.lang3.SystemUtils;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.coliper.ibean.IBeanFieldMetaInfo;
-import org.coliper.ibean.util.RecursionCycleDetector;
+import org.coliper.ibean.util.CycleGuard;
 import org.coliper.ibean.util.ReflectionUtil;
 
 /**
@@ -58,14 +58,9 @@ class ProxyIBean<T> implements InvocationHandler, IBeanFieldAccess {
     private static final String METHOD_NAME_HASH_CODE = "hashCode";
     private static final String METHOD_NAME_EQUALS = "equals";
 
-    // As field values may contain other IBeans Object-type methods hashCode()
-    // and equals() may
-    // run into endless recursion. To prevent this RecursionCycleDetectors are
-    // used here.
-    private static final RecursionCycleDetector<Object> RECURSION_DETECTOR_HASHCODE =
-            new RecursionCycleDetector<Object>(Integer.valueOf(1));
-    private static final RecursionCycleDetector<Object> RECURSION_DETECTOR_EQUALS =
-            new RecursionCycleDetector<Object>(Boolean.FALSE);
+    // As field values may contain other IBeans, the Object methods hashCode()
+    // and equals() may run into endless recursion. To prevent this they are
+    // protected by CycleGuard.
 
     private final IBeanContext<T> context;
     private final ExtensionHandlerDispatcher extendedInterfaceHandler;
@@ -213,8 +208,14 @@ class ProxyIBean<T> implements InvocationHandler, IBeanFieldAccess {
             return this.invokeBeanTypeDefaultMethod(proxy,
                     this.context.metaInfo().customHashCodeMethod().get());
         }
-        return RECURSION_DETECTOR_HASHCODE.executeWithCycleDetection(proxy,
-                () -> this.handleHashCodeMethodWithCycleProtection(proxy, method));
+        if (!CycleGuard.enter(proxy, CycleGuard.HASH_CODE)) {
+            return Integer.valueOf(CycleGuard.HASH_CODE_IF_CYCLE);
+        }
+        try {
+            return this.handleHashCodeMethodWithCycleProtection(proxy, method);
+        } finally {
+            CycleGuard.exit();
+        }
     }
 
     private Object handleHashCodeMethodWithCycleProtection(Object proxy, Method method) {
@@ -226,8 +227,14 @@ class ProxyIBean<T> implements InvocationHandler, IBeanFieldAccess {
             return this.invokeBeanTypeDefaultMethod(proxy,
                     this.context.metaInfo().customEqualsMethod().get(), other);
         }
-        return RECURSION_DETECTOR_EQUALS.executeWithCycleDetection(proxy,
-                () -> this.handleEqualsMethodWithCycleProtection(proxy, method, other));
+        if (!CycleGuard.enter(proxy, CycleGuard.EQUALS)) {
+            return Boolean.valueOf(CycleGuard.EQUALS_IF_CYCLE);
+        }
+        try {
+            return this.handleEqualsMethodWithCycleProtection(proxy, method, other);
+        } finally {
+            CycleGuard.exit();
+        }
     }
 
     private Object handleEqualsMethodWithCycleProtection(Object proxy, Method method,

@@ -20,6 +20,7 @@ import java.util.Collection;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.reflect.MethodUtils;
 import org.coliper.ibean.IBeanTypeMetaInfo;
+import org.coliper.ibean.util.CycleGuard;
 
 import com.palantir.javapoet.CodeBlock;
 import com.palantir.javapoet.MethodSpec;
@@ -71,7 +72,20 @@ class HashCodeMethodCodeGenerator {
             statement.append("$Z.append(").append(field).append(")");
         }
         statement.append("$Z.toHashCode()");
-        return CodeBlock.builder().addStatement(statement.toString(), HashCodeBuilder.class)
+        if (!CommonCodeSnippets.needsCycleGuard(this.metaInfo)) {
+            return CodeBlock.builder().addStatement(statement.toString(), HashCodeBuilder.class)
+                    .build();
+        }
+        return CodeBlock.builder()
+                .beginControlFlow("if (!$T.enter(this, $T.HASH_CODE))", CycleGuard.class,
+                        CycleGuard.class)
+                .addStatement("return $T.HASH_CODE_IF_CYCLE", CycleGuard.class)
+                .endControlFlow()
+                .beginControlFlow("try")
+                .addStatement(statement.toString(), HashCodeBuilder.class)
+                .nextControlFlow("finally")
+                .addStatement("$T.exit()", CycleGuard.class)
+                .endControlFlow()
                 .build();
     }
 
