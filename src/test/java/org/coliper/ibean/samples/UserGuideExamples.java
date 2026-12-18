@@ -37,6 +37,8 @@ import org.coliper.ibean.extension.GsonSerializerDeserializerForIBeans;
 import org.coliper.ibean.extension.GsonSupport;
 import org.coliper.ibean.extension.Jackson2ModuleForIBeans;
 import org.coliper.ibean.extension.Jackson2Support;
+import org.coliper.ibean.extension.Jackson3ModuleForIBeans;
+import org.coliper.ibean.extension.Jackson3Support;
 import org.coliper.ibean.extension.LazyInit;
 import org.coliper.ibean.extension.ModificationAwareExt;
 import org.coliper.ibean.extension.NullSafe;
@@ -49,9 +51,13 @@ import org.coliper.ibean.proxy.handler.StatelessExtensionHandler;
 import org.junit.After;
 import org.junit.Test;
 
+import com.fasterxml.jackson.annotation.JsonSubTypes;
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Executable versions of the examples in the user guide (doc-src/userguide.md).
@@ -522,7 +528,7 @@ public class UserGuideExamples {
 
     // ---- JSON --------------------------------------------------------------
 
-    public static interface JsonPerson extends GsonSupport, Jackson2Support {
+    public static interface JsonPerson extends Jackson3Support, Jackson2Support, GsonSupport {
         String getName();
 
         void setName(String n);
@@ -549,7 +555,7 @@ public class UserGuideExamples {
     }
 
     @Test
-    public void jackson() throws Exception {
+    public void jackson2() throws Exception {
         ObjectMapper mapper = new ObjectMapper();
         mapper.registerModule(new Jackson2ModuleForIBeans());
         JsonPerson person = IBean.newOf(JsonPerson.class);
@@ -560,5 +566,53 @@ public class UserGuideExamples {
         assertThat(json).isEqualTo("{\"age\":42,\"name\":\"John\"}");
         JsonPerson copy = mapper.readValue(json, JsonPerson.class);
         assertThat(copy).isEqualTo(person);
+    }
+
+    @Test
+    public void jackson3() {
+        JsonMapper mapper = JsonMapper.builder()
+                .addModule(new Jackson3ModuleForIBeans())
+                .build();
+        JsonPerson person = IBean.newOf(JsonPerson.class);
+        person.setName("John");
+        person.setAge(42);
+
+        String json = mapper.writeValueAsString(person);
+        assertThat(json).isEqualTo("{\"age\":42,\"name\":\"John\"}");
+        JsonPerson copy = mapper.readValue(json, JsonPerson.class);
+        assertThat(copy).isEqualTo(person);
+    }
+
+    @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, include = JsonTypeInfo.As.PROPERTY,
+            property = "@type")
+    @JsonSubTypes({ @JsonSubTypes.Type(value = Cat.class, name = "cat"),
+            @JsonSubTypes.Type(value = Dog.class, name = "dog") })
+    public static interface Animal extends Jackson3Support {
+    }
+
+    public static interface Cat extends Animal {
+        String getName();
+
+        void setName(String name);
+    }
+
+    public static interface Dog extends Animal {
+        String getName();
+
+        void setName(String name);
+    }
+
+    @Test
+    public void jackson3Polymorphic() {
+        JsonMapper mapper = JsonMapper.builder()
+                .addModule(new Jackson3ModuleForIBeans())
+                .build();
+        Cat cat = IBean.newOf(Cat.class);
+        cat.setName("Tom");
+
+        String json = mapper.writerFor(Animal.class).writeValueAsString(cat);
+        assertThat(json).isEqualTo("{\"@type\":\"cat\",\"name\":\"Tom\"}");
+        Animal animal = mapper.readValue(json, Animal.class);
+        assertThat(animal).isInstanceOf(Cat.class).isEqualTo(cat);
     }
 }

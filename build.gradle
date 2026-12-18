@@ -23,6 +23,9 @@ java {
     registerFeature('jackson2Support') {
         usingSourceSet(sourceSets.main)
     }
+    registerFeature('jackson3Support') {
+        usingSourceSet(sourceSets.main)
+    }
 }
 
 
@@ -43,15 +46,20 @@ dependencies {
     implementation 'com.google.guava:guava:33.7.2-jre'
     implementation 'org.codehaus.janino:janino:3.1.6'
 
-    // Optional dependencies, only needed for GsonSupport respectively Jackson2Support.
+    // Optional dependencies, only needed for GsonSupport, Jackson2Support respectively
+    // Jackson3Support.
     gsonSupportImplementation 'com.google.code.gson:gson:2.10.1'
     jackson2SupportImplementation 'com.fasterxml.jackson.core:jackson-core:2.18.11'
     jackson2SupportImplementation 'com.fasterxml.jackson.core:jackson-databind:2.18.11'
+    jackson3SupportImplementation 'tools.jackson.core:jackson-core:3.3.1'
+    jackson3SupportImplementation 'tools.jackson.core:jackson-databind:3.3.1'
 
     // Use JUnit test framework
     testImplementation 'com.google.code.gson:gson:2.10.1'
     testImplementation 'com.fasterxml.jackson.core:jackson-core:2.18.11'
     testImplementation 'com.fasterxml.jackson.core:jackson-databind:2.18.11'
+    testImplementation 'tools.jackson.core:jackson-core:3.3.1'
+    testImplementation 'tools.jackson.core:jackson-databind:3.3.1'
     testImplementation 'junit:junit:4.13.1'
     testImplementation 'commons-beanutils:commons-beanutils:1.11.0'
     testImplementation 'org.assertj:assertj-core:3.27.7'

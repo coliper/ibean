@@ -33,6 +33,7 @@ import com.fasterxml.jackson.core.JsonGenerator;
 import com.fasterxml.jackson.core.JsonParseException;
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.JsonToken;
+import com.fasterxml.jackson.core.type.WritableTypeId;
 import com.fasterxml.jackson.databind.DeserializationContext;
 import com.fasterxml.jackson.databind.SerializerProvider;
 import com.fasterxml.jackson.databind.jsontype.TypeSerializer;
@@ -173,12 +174,20 @@ public class Jackson2SupportHandler extends StatelessExtensionHandler {
         throw new RuntimeException("unexpected type " + fieldType);
     }
 
+    /*
+     * The type id is derived from the bean interface, not from the class of the
+     * proxy instance. With START_OBJECT as shape the type prefix starts the JSON
+     * object (and writes the type id if needed) and the type suffix ends it.
+     */
     private void serializeWithType(JsonGenerator gen, SerializerProvider serializers,
             TypeSerializer typeSer, Object proxyInstance, IBeanContext<?> context,
             IBeanFieldAccess bean) throws IOException {
-        typeSer.writeTypePrefix(gen, typeSer.typeId(proxyInstance, context.metaInfo().beanType(), JsonToken.START_OBJECT));
-        this.serialize(gen, serializers, context, bean);
-        typeSer.writeTypeSuffix(gen, typeSer.typeId(proxyInstance, context.metaInfo().beanType(), JsonToken.START_OBJECT));
+        final String id = typeSer.getTypeIdResolver().idFromValueAndType(null,
+                context.metaInfo().beanType());
+        final WritableTypeId typeId = typeSer.writeTypePrefix(gen,
+                typeSer.typeId(proxyInstance, JsonToken.START_OBJECT, id));
+        this.serializeFields(gen, serializers, context, bean);
+        typeSer.writeTypeSuffix(gen, typeId);
     }
 
     private void serialize(JsonGenerator gen, SerializerProvider serializers,

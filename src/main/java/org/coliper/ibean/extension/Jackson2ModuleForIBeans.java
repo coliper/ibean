@@ -58,7 +58,9 @@ import com.fasterxml.jackson.databind.deser.Deserializers;
  *     BeanType deserializedBean = mapper.readValue(json, BeanType.class);
  * </code>
  * </pre>
- * 
+ *
+ * For Jackson 3 use {@link Jackson3ModuleForIBeans} instead.
+ *
  * @author alex@coliper.org
  */
 public class Jackson2ModuleForIBeans extends Module {

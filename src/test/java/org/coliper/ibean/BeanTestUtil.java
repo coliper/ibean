@@ -24,6 +24,7 @@ import org.coliper.ibean.extension.CloneableBean;
 import org.coliper.ibean.extension.Completable;
 import org.coliper.ibean.extension.GsonSupport;
 import org.coliper.ibean.extension.Jackson2Support;
+import org.coliper.ibean.extension.Jackson3Support;
 import org.coliper.ibean.extension.ModificationAwareExt;
 import org.coliper.ibean.extension.NullSafe;
 import org.coliper.ibean.extension.TempFreezable;
@@ -37,7 +38,7 @@ import com.google.common.collect.ImmutableList;
 public class BeanTestUtil {
     private static final List<Class<?>> EXTENSION_INTERFACES = ImmutableList.of(CloneableBean.class,
             Completable.class, TempFreezable.class, ModificationAwareExt.class, NullSafe.class,
-            GsonSupport.class, Jackson2Support.class);
+            GsonSupport.class, Jackson2Support.class, Jackson3Support.class);
 
     public static <T> void assertEqualsBean(Class<T> beanType, BeanStyle beanStyle, T bean1,
             T bean2) {

@@ -47,6 +47,7 @@ public class NoJsonLibrariesScenario implements Runnable {
     private static void checkExplicitJsonSupportFailsWithClearMessage() {
         assertThat(OptionalDependencies.isGsonAvailable()).isFalse();
         assertThat(OptionalDependencies.isJackson2Available()).isFalse();
+        assertThat(OptionalDependencies.isJackson3Available()).isFalse();
 
         // GsonSupport can be loaded without Gson, only using it fails
         final Class<?> gsonSupport;
@@ -60,8 +61,11 @@ public class NoJsonLibrariesScenario implements Runnable {
                         .isInstanceOf(IllegalStateException.class)
                         .hasMessageContaining("requires Gson");
 
-        // Jackson2Support extends a Jackson type, so it cannot even be loaded
+        // Jackson2Support and Jackson3Support extend a Jackson type, so they
+        // cannot even be loaded
         assertThatThrownBy(() -> Class.forName("org.coliper.ibean.extension.Jackson2Support"))
+                .isInstanceOf(NoClassDefFoundError.class);
+        assertThatThrownBy(() -> Class.forName("org.coliper.ibean.extension.Jackson3Support"))
                 .isInstanceOf(NoClassDefFoundError.class);
     }
 

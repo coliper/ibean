@@ -57,6 +57,7 @@ import org.coliper.ibean.codegen.extension.CompletableExtensionCodeGenerator;
 import org.coliper.ibean.codegen.extension.FreezableExtensionCodeGenerator;
 import org.coliper.ibean.codegen.extension.GsonSupportExtensionCodeGenerator;
 import org.coliper.ibean.codegen.extension.Jackson2SupportExtensionCodeGenerator;
+import org.coliper.ibean.codegen.extension.Jackson3SupportExtensionCodeGenerator;
 import org.coliper.ibean.codegen.extension.LazyInitExtensionCodeGenerator;
 import org.coliper.ibean.codegen.extension.ModificationAwareExtensionCodeGenerator;
 import org.coliper.ibean.codegen.extension.NullSafeExtensionCodeGenerator;
@@ -65,6 +66,7 @@ import org.coliper.ibean.extension.Completable;
 import org.coliper.ibean.extension.Freezable;
 import org.coliper.ibean.extension.GsonSupport;
 import org.coliper.ibean.extension.Jackson2Support;
+import org.coliper.ibean.extension.Jackson3Support;
 import org.coliper.ibean.extension.LazyInitParent;
 import org.coliper.ibean.extension.ModificationAware;
 import org.coliper.ibean.extension.ModificationAwareExt;
@@ -118,7 +120,7 @@ public class CodegenIBeanFactory implements IBeanFactory {
             createDefaultExtGeneratorMap();
 
     /*
-     * Gson and Jackson are optional dependencies. Their extension interfaces and
+     * Gson, Jackson 2 and Jackson 3 are optional dependencies. Their extension interfaces and
      * code generators are only touched if the respective library is available,
      * otherwise loading them would fail with a NoClassDefFoundError.
      */
@@ -135,6 +137,9 @@ public class CodegenIBeanFactory implements IBeanFactory {
         }
         if (OptionalDependencies.isJackson2Available()) {
             map.put(Jackson2Support.class, new Jackson2SupportExtensionCodeGenerator());
+        }
+        if (OptionalDependencies.isJackson3Available()) {
+            map.put(Jackson3Support.class, new Jackson3SupportExtensionCodeGenerator());
         }
         map.put(ModificationAware.class, new ModificationAwareExtensionCodeGenerator());
         map.put(ModificationAwareExt.class, new ModificationAwareExtensionCodeGenerator());
@@ -419,9 +424,10 @@ public class CodegenIBeanFactory implements IBeanFactory {
          * {@link Freezable}. Use {@link #withDefaultInterfaceSupport()} to enable
          * all of them.
          * <p>
-         * {@code GsonSupport} and {@code Jackson2Support} need Gson respectively
-         * Jackson 2 on the classpath. {@link #withDefaultInterfaceSupport()}
-         * skips them if the library is missing.
+         * {@code GsonSupport}, {@code Jackson2Support} and
+         * {@code Jackson3Support} need Gson, Jackson 2 respectively Jackson 3
+         * on the classpath. {@link #withDefaultInterfaceSupport()} skips them if
+         * the library is missing.
          *
          * @param builtInExtensionInterface
          *            one of the extension interfaces in package

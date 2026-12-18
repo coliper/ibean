@@ -38,6 +38,7 @@ import org.coliper.ibean.proxy.handler.CompletableHandler;
 import org.coliper.ibean.proxy.handler.FreezableHandler;
 import org.coliper.ibean.proxy.handler.GsonSupportHandler;
 import org.coliper.ibean.proxy.handler.Jackson2SupportHandler;
+import org.coliper.ibean.proxy.handler.Jackson3SupportHandler;
 import org.coliper.ibean.proxy.handler.LazyInitHandler;
 import org.coliper.ibean.proxy.handler.ModificationAwareHandler;
 import org.coliper.ibean.proxy.handler.NullSafeHandler;
@@ -88,7 +89,7 @@ public class ProxyIBeanFactory implements IBeanFactory {
             createDefaultInterfaceSupports();
 
     /*
-     * Gson and Jackson are optional dependencies. Their handlers are only
+     * Gson, Jackson 2 and Jackson 3 are optional dependencies. Their handlers are only
      * touched if the respective library is available, otherwise loading them
      * would fail with a NoClassDefFoundError.
      */
@@ -105,6 +106,9 @@ public class ProxyIBeanFactory implements IBeanFactory {
         }
         if (OptionalDependencies.isJackson2Available()) {
             list.add(Jackson2SupportHandler.SUPPORT);
+        }
+        if (OptionalDependencies.isJackson3Available()) {
+            list.add(Jackson3SupportHandler.SUPPORT);
         }
         return list.build();
     }

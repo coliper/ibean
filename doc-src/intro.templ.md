@@ -104,7 +104,7 @@ and [Jackson][_JacksonFramework] are optional: add them to your build only if yo
   modern fluent style (`name()`/`name(String)`) with chained setters and `Optional` getters.
 * **[Extension interfaces][_UG_Extensions]:** `NullSafe`, `Freezable`, `TempFreezable`,
   `ModificationAware`, `Completable`, `LazyInit`, `CloneableBean` and more.
-* **[JSON support][_UG_Json]:** integration with [Jackson][_JacksonFramework] and
+* **[JSON support][_UG_Json]:** integration with [Jackson][_JacksonFramework] 3 and 2 and
   [Gson][_GsonFramework].
 
 

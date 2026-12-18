@@ -11,18 +11,17 @@ import org.coliper.ibean.IBeanTypeMetaInfo;
 import org.coliper.ibean.codegen.BeanCodeElements;
 import org.coliper.ibean.codegen.ExtensionCodeGenerator;
 import org.coliper.ibean.codegen.JavaPoetUtil;
-import org.coliper.ibean.extension.Freezable;
 import org.coliper.ibean.extension.Jackson2Support;
-import org.coliper.ibean.proxy.ExtensionHandler;
 import org.coliper.ibean.util.ReflectionUtil;
 
 import com.fasterxml.jackson.core.JsonToken;
+import com.fasterxml.jackson.core.type.WritableTypeId;
 import com.palantir.javapoet.CodeBlock;
 import com.palantir.javapoet.MethodSpec;
 
 /**
- * {@link ExtensionHandler} implementation for bean extension interface
- * {@link Freezable}.
+ * {@link ExtensionCodeGenerator} implementation for bean extension interface
+ * {@link Jackson2Support}.
  *
  * @author alex@coliper.org
  */
@@ -43,6 +42,8 @@ public class Jackson2SupportExtensionCodeGenerator implements ExtensionCodeGener
     private static final String SERIALIZER_PROVIDER_PARAM_NAME = "serializerProvider";
     private static final String TYPE_SERIALIZER_PARAM_NAME = "typeSerializer";
     private static final String IS_NULL_VAR = "isNullValue";
+    private static final String TYPE_ID_VAR = "typeId";
+    private static final String TYPE_ID_NAME_VAR = "typeIdName";
 
     private static String nullsafe(String expression) {
         return IS_NULL_VAR + " ? null : " + expression;
@@ -157,17 +158,28 @@ public class Jackson2SupportExtensionCodeGenerator implements ExtensionCodeGener
                 SERIALIZER_PROVIDER_PARAM_NAME, propertyName, fieldName, JSON_GENERATOR_PARAM_NAME);
     }
 
+    /*
+     * The type id is derived from the bean interface, not from the generated
+     * class. With START_OBJECT as shape the type prefix starts the JSON object
+     * (and writes the type id if needed) and the type suffix ends it. So only
+     * the fields are written in between.
+     */
     private MethodSpec createSerializeWithTypeImplementation(BeanCodeElements beanCodeElements,
             IBeanTypeMetaInfo<?> beanMeta) {
         MethodSpec.Builder methodSpec = JavaPoetUtil.methodSpecBuilderFromOverride(
                 SERIALIZE_WITH_TYPE_METHOD, JSON_GENERATOR_PARAM_NAME,
                 SERIALIZER_PROVIDER_PARAM_NAME, TYPE_SERIALIZER_PARAM_NAME);
-        methodSpec.addStatement("$N.writeTypePrefixForObject(this, $N, $T.class)",
-                TYPE_SERIALIZER_PARAM_NAME, JSON_GENERATOR_PARAM_NAME, beanMeta.beanType());
-        methodSpec.addStatement("this.serialize($N, $N)", JSON_GENERATOR_PARAM_NAME,
-                SERIALIZER_PROVIDER_PARAM_NAME);
-        methodSpec.addStatement("$N.writeTypeSuffixForObject(this, $N)", TYPE_SERIALIZER_PARAM_NAME,
-                JSON_GENERATOR_PARAM_NAME);
+        methodSpec.addStatement("$T $N = $N.getTypeIdResolver().idFromValueAndType(null, $T.class)",
+                String.class, TYPE_ID_NAME_VAR, TYPE_SERIALIZER_PARAM_NAME, beanMeta.beanType());
+        methodSpec.addStatement("$T $N = $N.writeTypePrefix($N, $N.typeId(this, $T.START_OBJECT, $N))",
+                WritableTypeId.class, TYPE_ID_VAR, TYPE_SERIALIZER_PARAM_NAME,
+                JSON_GENERATOR_PARAM_NAME, TYPE_SERIALIZER_PARAM_NAME, JsonToken.class,
+                TYPE_ID_NAME_VAR);
+        for (IBeanFieldMetaInfo fieldMeta : beanMeta.fieldMetaInfos()) {
+            methodSpec.addStatement(createWriteCodeForField(beanCodeElements, fieldMeta));
+        }
+        methodSpec.addStatement("$N.writeTypeSuffix($N, $N)", TYPE_SERIALIZER_PARAM_NAME,
+                JSON_GENERATOR_PARAM_NAME, TYPE_ID_VAR);
         return methodSpec.build();
     }
 }

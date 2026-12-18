@@ -495,7 +495,7 @@ The default factory supports all built-in extension interfaces, which are found 
 | [`Completable`](#completable) | check that all mandatory properties are set |
 | [`LazyInit`, `LazyInitParent`, `LazyInitChild`](#lazyinit) | create nested beans automatically on first access |
 | [`CloneableBean`](#cloneablebean) | shallow and deep copies of beans |
-| [`GsonSupport`, `Jackson2Support`](#json-support) | JSON conversion |
+| [`Jackson3Support`, `Jackson2Support`, `GsonSupport`](#json-support) | JSON conversion with Jackson 3, Jackson 2 or Gson |
 
 Generic extension interfaces like `Freezable<T>` take the bean type as type parameter. It is
 used as return type of methods like `freeze()`, so they can be chained with fluent setters.
@@ -701,20 +701,29 @@ Person renamed = person.clone().firstName("John Winston");
 
 ## JSON Support
 
-*IBean* integrates with [Jackson 2][_JacksonFramework] and [Gson][_GsonFramework]. Both are
-**optional dependencies**: *IBean* does not add them to your project, so the JSON library you
-want to use must be a dependency of your project itself. Without them *IBean* works as
-usual, just without JSON support.
+*IBean* integrates with [Jackson][_JacksonFramework] (versions 2 and 3) and
+[Gson][_GsonFramework]. All of them are **optional dependencies**: *IBean* does not add them to
+your project, so the JSON library you want to use must be a dependency of your project itself.
+Without them *IBean* works as usual, just without JSON support.
 
 To make a bean convertible to and from JSON
 
-1. add Jackson (`com.fasterxml.jackson.core:jackson-databind`, version 2.x) or Gson
-   (`com.google.code.gson:gson`) to your build, if it is not already there,
-2. extend `Jackson2Support` respectively `GsonSupport` in your bean interface (or both),
-3. register the *IBean* module respectively type adapter in Jackson or Gson.
+1. add the JSON library to your build, if it is not already there:
+
+   | Library | Dependency | Extension interface | Registration |
+   |---|---|---|---|
+   | Jackson 3 | `tools.jackson.core:jackson-databind` (3.x) | `Jackson3Support` | `Jackson3ModuleForIBeans` |
+   | Jackson 2 | `com.fasterxml.jackson.core:jackson-databind` (2.x) | `Jackson2Support` | `Jackson2ModuleForIBeans` |
+   | Gson | `com.google.code.gson:gson` | `GsonSupport` | `GsonSerializerDeserializerForIBeans` |
+
+2. extend the related extension interface in your bean interface,
+3. register the *IBean* module respectively type adapter in your JSON library.
+
+A bean may extend several of these interfaces, for example during a migration from Jackson 2
+to Jackson 3:
 
 ```Java
-public interface Person extends Jackson2Support, GsonSupport {
+public interface Person extends Jackson3Support, Jackson2Support, GsonSupport {
     String getName();
     void setName(String name);
 
@@ -723,7 +732,45 @@ public interface Person extends Jackson2Support, GsonSupport {
 }
 ```
 
-### Jackson
+All properties are written to JSON, also those with value `null`. When reading JSON, a
+property that the bean does not have is rejected with an exception.
+
+### Jackson 3
+
+Jackson 3 mappers are immutable, so the module is added when building the mapper:
+
+```Java
+JsonMapper mapper = JsonMapper.builder()
+        .addModule(new Jackson3ModuleForIBeans())
+        .build();
+
+String json = mapper.writeValueAsString(person);       // {"age":42,"name":"John"}
+Person copy = mapper.readValue(json, Person.class);
+```
+
+Note that Jackson 3 changed some defaults compared to Jackson 2. For example dates
+(`java.util.Date`) are written as ISO-8601 strings instead of numbers.
+
+Bean interfaces can also be used as polymorphic types with Jackson's `@JsonTypeInfo` and
+`@JsonSubTypes` annotations. The type id is derived from the bean interface:
+
+```Java
+@JsonTypeInfo(use = JsonTypeInfo.Id.NAME, include = JsonTypeInfo.As.PROPERTY, property = "@type")
+@JsonSubTypes({ @JsonSubTypes.Type(value = Cat.class, name = "cat"),
+                @JsonSubTypes.Type(value = Dog.class, name = "dog") })
+public interface Animal extends Jackson3Support {
+}
+
+public interface Cat extends Animal {
+    String getName();
+    void setName(String name);
+}
+
+String json = mapper.writerFor(Animal.class).writeValueAsString(cat);  // {"@type":"cat","name":"Tom"}
+Animal animal = mapper.readValue(json, Animal.class);                   // a Cat bean
+```
+
+### Jackson 2
 
 ```Java
 ObjectMapper mapper = new ObjectMapper();
@@ -732,6 +779,9 @@ mapper.registerModule(new Jackson2ModuleForIBeans());
 String json = mapper.writeValueAsString(person);       // {"age":42,"name":"John"}
 Person copy = mapper.readValue(json, Person.class);
 ```
+
+Polymorphic types with `@JsonTypeInfo` and `@JsonSubTypes` work the same way as shown for
+Jackson 3 above, with `Jackson2Support` as super interface of the base type.
 
 ### Gson
 
@@ -745,14 +795,26 @@ String json = gson.toJson(person);                      // {"age":42,"name":"Joh
 Person copy = gson.fromJson(json, Person.class);
 ```
 
+### Using Your Own Factory
+
 When reading JSON, new beans are created by the factory behind `IBean.newOf()`. If you use a
-factory of your own, pass it to the constructor:
+factory of your own, pass it to the constructor: `new Jackson3ModuleForIBeans(factory)`,
 `new Jackson2ModuleForIBeans(factory)` or `new GsonSerializerDeserializerForIBeans(factory)`.
 
 ### Spring
 
-Spring Boot up to version 3 uses Jackson 2 for JSON. There it is enough to declare the module
-as a bean, Spring Boot then registers it in its `ObjectMapper`:
+Spring Boot 4 uses Jackson 3 by default. Add the *IBean* module to the `JsonMapper` that Spring
+Boot creates with a `JsonMapperBuilderCustomizer`:
+
+```Java
+@Bean
+public JsonMapperBuilderCustomizer ibeanJacksonCustomizer() {
+    return builder -> builder.addModule(new Jackson3ModuleForIBeans());
+}
+```
+
+Spring Boot 2 and 3 use Jackson 2. There it is enough to declare the module as a bean, Spring
+Boot then registers it in its `ObjectMapper`:
 
 ```Java
 @Bean
@@ -761,11 +823,9 @@ public Module ibeanModule() {
 }
 ```
 
-Newer Spring Boot versions may use Jackson 3 by default, which *IBean* does not support yet.
-
-See the API documentation of [`Jackson2ModuleForIBeans`][_Jackson2ModuleForIBeans] and
+See the API documentation of [`Jackson3ModuleForIBeans`][_Jackson3ModuleForIBeans],
+[`Jackson2ModuleForIBeans`][_Jackson2ModuleForIBeans] and
 [`GsonSerializerDeserializerForIBeans`][_GsonSerializerDeserializerForIBeans] for details.
-
 
 ## Custom Extension Interfaces
 
@@ -982,6 +1042,7 @@ boilerplate code for value objects:
 [_ExtensionHandlerAPI]: $javadoc.url$/org/coliper/ibean/proxy/ExtensionHandler.html
 [_ExtensionSupportAPI]: $javadoc.url$/org/coliper/ibean/proxy/ExtensionSupport.html
 [_Jackson2ModuleForIBeans]: $javadoc.url$/org/coliper/ibean/extension/Jackson2ModuleForIBeans.html
+[_Jackson3ModuleForIBeans]: $javadoc.url$/org/coliper/ibean/extension/Jackson3ModuleForIBeans.html
 [_GsonSerializerDeserializerForIBeans]: $javadoc.url$/org/coliper/ibean/extension/GsonSerializerDeserializerForIBeans.html
 [_BeanStyleSample]: $source.url$/src/test/java/org/coliper/ibean/samples/ModernBeanStyleSample.java
 [_UserGuideSample]: $source.url$/src/test/java/org/coliper/ibean/samples/UserGuideExamples.java

@@ -33,7 +33,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  * Jackson {@link ObjectMapper}. See {@link Jackson2ModuleForIBeans} for
  * details.</li>
  * </ul>
- * 
+ * For Jackson 3 use {@link Jackson3Support} instead. A bean can extend both
+ * interfaces if it is used with both Jackson versions.
+ *
  * @see ObjectMapper
  * @author alex@coliper.org
  */

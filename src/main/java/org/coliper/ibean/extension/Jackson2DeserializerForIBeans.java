@@ -69,25 +69,30 @@ class Jackson2DeserializerForIBeans extends JsonDeserializer<Jackson2Support> {
      * .jackson.core.JsonParser,
      * com.fasterxml.jackson.databind.DeserializationContext)
      */
+    /*
+     * The parser is either positioned on START_OBJECT or, if a type id was
+     * already consumed for polymorphic types, on the first remaining
+     * FIELD_NAME respectively on END_OBJECT.
+     */
     @Override
     public Jackson2Support deserialize(JsonParser p, DeserializationContext ctxt)
             throws IOException, JsonProcessingException {
-        final Jackson2Support bean = this.createBean(this.beanType);
-        this.readFromJsonParser(bean, p, ctxt);
-        return bean;
-    }
-
-    private void readFromJsonParser(Jackson2Support bean, JsonParser parser,
-            DeserializationContext ctxt) throws IOException {
-        JsonToken jsonToken = parser.nextToken();
-        while (!JsonToken.END_OBJECT.equals(jsonToken)) {
-            if (JsonToken.FIELD_NAME.equals(jsonToken)) {
-                String fieldName = parser.getCurrentName();
-                parser.nextToken();
-                bean.readPropertyValueFromJsonParser(fieldName, parser, ctxt);
-            }
-            jsonToken = parser.nextToken();
+        JsonToken jsonToken = p.currentToken();
+        if (JsonToken.START_OBJECT.equals(jsonToken)) {
+            jsonToken = p.nextToken();
         }
+        final Jackson2Support bean = this.createBean(this.beanType);
+        while (JsonToken.FIELD_NAME.equals(jsonToken)) {
+            final String fieldName = p.currentName();
+            p.nextToken();
+            bean.readPropertyValueFromJsonParser(fieldName, p, ctxt);
+            jsonToken = p.nextToken();
+        }
+        if (!JsonToken.END_OBJECT.equals(jsonToken)) {
+            ctxt.reportWrongTokenException(this, JsonToken.END_OBJECT,
+                    "expected JSON object for IBean type %s", this.beanType.getName());
+        }
+        return bean;
     }
 
 }

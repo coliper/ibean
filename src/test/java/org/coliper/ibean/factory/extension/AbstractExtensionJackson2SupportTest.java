@@ -16,6 +16,8 @@ import org.coliper.ibean.factory.AbstractFactoryTest;
 import org.junit.Before;
 import org.junit.Test;
 
+import com.fasterxml.jackson.annotation.JsonSubTypes;
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 public abstract class AbstractExtensionJackson2SupportTest extends AbstractFactoryTest {
@@ -46,6 +48,39 @@ public abstract class AbstractExtensionJackson2SupportTest extends AbstractFacto
         Nested date(Date d);
 
         Date date();
+    }
+
+    @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, include = JsonTypeInfo.As.PROPERTY,
+            property = "@type")
+    @JsonSubTypes({ @JsonSubTypes.Type(value = Cat.class, name = "cat"),
+            @JsonSubTypes.Type(value = Dog.class, name = "dog") })
+    public static interface Animal extends Jackson2Support {
+    }
+
+    public static interface Cat extends Animal {
+        String name();
+
+        Cat name(String n);
+
+        int lives();
+
+        Cat lives(int l);
+    }
+
+    public static interface Dog extends Animal {
+        String name();
+
+        Dog name(String n);
+    }
+
+    public static interface Owner extends Jackson2Support {
+        String name();
+
+        Owner name(String n);
+
+        Animal pet();
+
+        Owner pet(Animal a);
     }
 
     @Before
@@ -154,5 +189,42 @@ public abstract class AbstractExtensionJackson2SupportTest extends AbstractFacto
         Nested copy = this.jackson2Modern.readValue(json, Nested.class);
         BeanTestUtil.assertEqualsBean(Nested.class, BeanStyle.MODERN, root, copy,
                 requireNestedObjectsSame);
+    }
+
+    @Test
+    public void testPolymorphicRoot() throws Exception {
+        Cat cat = this.factoryModern.create(Cat.class).name("Tom").lives(9);
+        String json = this.jackson2Modern.writerFor(Animal.class).writeValueAsString(cat);
+        assertThat(json).isEqualTo("{\"@type\":\"cat\",\"lives\":9,\"name\":\"Tom\"}");
+
+        Animal copy = this.jackson2Modern.readValue(json, Animal.class);
+        assertThat(copy).isInstanceOf(Cat.class).isEqualTo(cat);
+    }
+
+    @Test
+    public void testPolymorphicTypeIdNotFirst() throws Exception {
+        // the type id may appear anywhere in the object
+        Animal copy = this.jackson2Modern
+                .readValue("{\"lives\":7,\"@type\":\"cat\",\"name\":\"Tom\"}", Animal.class);
+        assertThat(copy)
+                .isEqualTo(this.factoryModern.create(Cat.class).name("Tom").lives(7));
+    }
+
+    @Test
+    public void testPolymorphicProperty() throws Exception {
+        Owner owner = this.factoryModern.create(Owner.class).name("Jon")
+                .pet(this.factoryModern.create(Dog.class).name("Odie"));
+        String json = this.jackson2Modern.writeValueAsString(owner);
+        assertThat(json).contains("\"pet\":{\"@type\":\"dog\",\"name\":\"Odie\"}");
+
+        Owner copy = this.jackson2Modern.readValue(json, Owner.class);
+        assertThat(copy.pet()).isInstanceOf(Dog.class);
+        assertThat(copy).isEqualTo(owner);
+    }
+
+    @Test
+    public void testEmptyObject() throws Exception {
+        Owner copy = this.jackson2Modern.readValue("{}", Owner.class);
+        assertThat(copy).isEqualTo(this.factoryModern.create(Owner.class));
     }
 }

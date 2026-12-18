@@ -275,13 +275,18 @@
  * <h2 id="jackson-gson">Jackson and Gson Support</h2>
  *
  * IBeans can be serialized or deserialized to respectively from JSON. For this purpose the 
- * <em>IBean</em> framework provides an integration into the two most popular frameworks in that 
- * area, Jackson 2 and Gson.
+ * <em>IBean</em> framework provides an integration into the most popular frameworks in that
+ * area, Jackson (versions 3 and 2) and Gson. The libraries are optional dependencies, so the one
+ * you use needs to be part of your project.
  *
- * <p>Both integrations do not work out-of-the box. You need to integrate the bean factory into your
- * Jackson respectively Gson settings. How this is done is described in
- * {@link org.coliper.ibean.extension.GsonSerializerDeserializerForIBeans} and
- * {@link org.coliper.ibean.extension.Jackson2ModuleForIBeans}.</p>
+ * <p>A bean type needs to extend the extension interface of the library:
+ * {@link org.coliper.ibean.extension.Jackson3Support},
+ * {@link org.coliper.ibean.extension.Jackson2Support} or
+ * {@link org.coliper.ibean.extension.GsonSupport}. Additionally the integrations need to be
+ * registered in your Jackson respectively Gson settings. How this is done is described in
+ * {@link org.coliper.ibean.extension.Jackson3ModuleForIBeans},
+ * {@link org.coliper.ibean.extension.Jackson2ModuleForIBeans} and
+ * {@link org.coliper.ibean.extension.GsonSerializerDeserializerForIBeans}.</p>
  */
 package org.coliper.ibean;
 //@formatter:on 

@@ -15,10 +15,11 @@
 package org.coliper.ibean.util;
 
 /**
- * Detects which optional libraries are available at runtime. Gson and Jackson
- * are optional dependencies of <em>IBean</em>: the related extension
- * interfaces {@link org.coliper.ibean.extension.GsonSupport} and
- * {@link org.coliper.ibean.extension.Jackson2Support} are only supported if the
+ * Detects which optional libraries are available at runtime. Gson, Jackson 2
+ * and Jackson 3 are optional dependencies of <em>IBean</em>: the related
+ * extension interfaces {@link org.coliper.ibean.extension.GsonSupport},
+ * {@link org.coliper.ibean.extension.Jackson2Support} and
+ * {@link org.coliper.ibean.extension.Jackson3Support} are only supported if the
  * respective library is on the classpath.
  * <p>
  * Used internally by the bean factories, not meant to be used otherwise.
@@ -31,7 +32,19 @@ public final class OptionalDependencies {
             isClassAvailable("com.fasterxml.jackson.core.JsonParser")
                     && isClassAvailable("com.fasterxml.jackson.databind.ObjectMapper");
 
+    private static final boolean JACKSON3_AVAILABLE =
+            isClassAvailable("tools.jackson.core.JsonParser")
+                    && isClassAvailable("tools.jackson.databind.ObjectMapper");
+
     private OptionalDependencies() {
+    }
+
+    /**
+     * @return {@code true} if Jackson 3 (core and databind) is available, which
+     *         is required for {@link org.coliper.ibean.extension.Jackson3Support}
+     */
+    public static boolean isJackson3Available() {
+        return JACKSON3_AVAILABLE;
     }
 
     /**
@@ -68,6 +81,10 @@ public final class OptionalDependencies {
         if ("org.coliper.ibean.extension.Jackson2Support".equals(extensionInterfaceName)
                 && !JACKSON2_AVAILABLE) {
             return "Jackson 2 (com.fasterxml.jackson.core:jackson-databind)";
+        }
+        if ("org.coliper.ibean.extension.Jackson3Support".equals(extensionInterfaceName)
+                && !JACKSON3_AVAILABLE) {
+            return "Jackson 3 (tools.jackson.core:jackson-databind)";
         }
         return null;
     }
