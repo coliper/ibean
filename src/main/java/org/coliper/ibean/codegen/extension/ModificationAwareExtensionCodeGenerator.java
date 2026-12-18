@@ -115,7 +115,10 @@ public class ModificationAwareExtensionCodeGenerator implements ExtensionCodeGen
                         String.valueOf(PROPERT_ENUM_VALUE_PREFIX.length()))
                 .endControlFlow()
                 .endControlFlow()
-                .addStatement("return props.toArray(String[]::new)")
+                // No array constructor reference (String[]::new) here, Janino
+                // does not support it. The cast is needed as Janino ignores
+                // generics and treats the result as Object[].
+                .addStatement("return (String[]) props.toArray(new String[props.size()])")
                 .build();
         //@formatter:on
     }
