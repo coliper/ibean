@@ -36,25 +36,25 @@ repositories {
 
 dependencies {
     // This dependency is exported to consumers, that is to say found on their compile classpath.
-    api 'org.apache.commons:commons-lang3:3.15.0'
+    api 'org.apache.commons:commons-lang3:3.18.0'
     api 'com.palantir.javapoet:javapoet:0.13.0'
 
     // This dependency is used internally, and not exposed to consumers on their own compile classpath.
-    implementation 'com.google.guava:guava:33.2.0-jre'
+    implementation 'com.google.guava:guava:33.7.2-jre'
     implementation 'org.codehaus.janino:janino:3.1.6'
 
     // Optional dependencies, only needed for GsonSupport respectively Jackson2Support.
     gsonSupportImplementation 'com.google.code.gson:gson:2.10.1'
-    jackson2SupportImplementation 'com.fasterxml.jackson.core:jackson-core:2.17.1'
-    jackson2SupportImplementation 'com.fasterxml.jackson.core:jackson-databind:2.17.1'
+    jackson2SupportImplementation 'com.fasterxml.jackson.core:jackson-core:2.18.11'
+    jackson2SupportImplementation 'com.fasterxml.jackson.core:jackson-databind:2.18.11'
 
     // Use JUnit test framework
     testImplementation 'com.google.code.gson:gson:2.10.1'
-    testImplementation 'com.fasterxml.jackson.core:jackson-core:2.17.1'
-    testImplementation 'com.fasterxml.jackson.core:jackson-databind:2.17.1'
-    testImplementation 'junit:junit:4.12'
-    testImplementation 'commons-beanutils:commons-beanutils:1.9.4'
-    testImplementation 'org.assertj:assertj-core:3.26.0'
+    testImplementation 'com.fasterxml.jackson.core:jackson-core:2.18.11'
+    testImplementation 'com.fasterxml.jackson.core:jackson-databind:2.18.11'
+    testImplementation 'junit:junit:4.13.1'
+    testImplementation 'commons-beanutils:commons-beanutils:1.11.0'
+    testImplementation 'org.assertj:assertj-core:3.27.7'
 }
 
 
@@ -66,10 +66,10 @@ javadoc {
     options.source = "17"
     options.addBooleanOption('Xdoclint:none', true)
     options.stylesheetFile file('doc-src/javadoc-stylesheet.css', PathValidation.FILE)
-    options.links "https://javadoc.io/doc/org.apache.commons/commons-lang3/3.15.0/",
+    options.links "https://javadoc.io/doc/org.apache.commons/commons-lang3/3.18.0/",
                   "https://docs.oracle.com/en/java/javase/17/docs/api/",
-                  "https://www.javadoc.io/doc/com.fasterxml.jackson.core/jackson-core/2.17.1/",
-                  "https://www.javadoc.io/doc/com.fasterxml.jackson.core/jackson-databind/2.17.1/",
+                  "https://www.javadoc.io/doc/com.fasterxml.jackson.core/jackson-core/2.18.11/",
+                  "https://www.javadoc.io/doc/com.fasterxml.jackson.core/jackson-databind/2.18.11/",
                   "https://www.javadoc.io/doc/com.google.code.gson/gson/2.10.1/"
 //    options.linksOffline("https://static.javadoc.io/com.google.code.gson/gson/2.8.5/", 
 //                         "./doc-src/gson-2.4-javadoc")

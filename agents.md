@@ -160,7 +160,7 @@ src/
 
 3. **Testing**:
    - Write unit tests for all new functionality
-   - Use JUnit 4.12
+   - Use JUnit 4 (4.13.1)
    - Use AssertJ for assertions (preferred style)
    - Include integration tests for extension interfaces
 
