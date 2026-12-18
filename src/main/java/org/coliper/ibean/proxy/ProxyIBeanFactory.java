@@ -41,6 +41,7 @@ import org.coliper.ibean.proxy.handler.Jackson2SupportHandler;
 import org.coliper.ibean.proxy.handler.LazyInitHandler;
 import org.coliper.ibean.proxy.handler.ModificationAwareHandler;
 import org.coliper.ibean.proxy.handler.NullSafeHandler;
+import org.coliper.ibean.util.OptionalDependencies;
 
 import com.google.common.collect.ImmutableList;
 
@@ -83,17 +84,30 @@ import com.google.common.collect.ImmutableList;
 //@formatter:on   
 public class ProxyIBeanFactory implements IBeanFactory {
 
-  //@formatter:off     
-    private static List<ExtensionSupport> DEFAULT_INTERFACE_SUPPORTS =
-            ImmutableList.of(ModificationAwareHandler.SUPPORT, 
-                    NullSafeHandler.SUPPORT,
-                    LazyInitHandler.SUPPORT,
-                    FreezableHandler.SUPPORT,
-                    CompletableHandler.SUPPORT,
-                    CloneableHandler.SUPPORT,
-                    GsonSupportHandler.SUPPORT,
-                    Jackson2SupportHandler.SUPPORT);
-  //@formatter:on 
+    private static final List<ExtensionSupport> DEFAULT_INTERFACE_SUPPORTS =
+            createDefaultInterfaceSupports();
+
+    /*
+     * Gson and Jackson are optional dependencies. Their handlers are only
+     * touched if the respective library is available, otherwise loading them
+     * would fail with a NoClassDefFoundError.
+     */
+    private static List<ExtensionSupport> createDefaultInterfaceSupports() {
+        final ImmutableList.Builder<ExtensionSupport> list = ImmutableList.builder();
+        list.add(ModificationAwareHandler.SUPPORT);
+        list.add(NullSafeHandler.SUPPORT);
+        list.add(LazyInitHandler.SUPPORT);
+        list.add(FreezableHandler.SUPPORT);
+        list.add(CompletableHandler.SUPPORT);
+        list.add(CloneableHandler.SUPPORT);
+        if (OptionalDependencies.isGsonAvailable()) {
+            list.add(GsonSupportHandler.SUPPORT);
+        }
+        if (OptionalDependencies.isJackson2Available()) {
+            list.add(Jackson2SupportHandler.SUPPORT);
+        }
+        return list.build();
+    }
 
     private final IBeanMetaInfoParser metaInfoParser;
     private final ToStringStyle toStringStyle;

@@ -14,6 +14,15 @@ description = 'creates all artifacts of the Coliper IBean project'
 java {
     sourceCompatibility = JavaVersion.VERSION_17
     targetCompatibility = JavaVersion.VERSION_17
+
+    // Optional features: JSON support needs Gson respectively Jackson 2, which are not
+    // pulled in transitively (published as <optional> dependencies in the POM).
+    registerFeature('gsonSupport') {
+        usingSourceSet(sourceSets.main)
+    }
+    registerFeature('jackson2Support') {
+        usingSourceSet(sourceSets.main)
+    }
 }
 
 
@@ -32,12 +41,17 @@ dependencies {
 
     // This dependency is used internally, and not exposed to consumers on their own compile classpath.
     implementation 'com.google.guava:guava:33.2.0-jre'
-    implementation 'com.google.code.gson:gson:2.10.1'
-    implementation 'com.fasterxml.jackson.core:jackson-core:2.17.1'
-    implementation 'com.fasterxml.jackson.core:jackson-databind:2.17.1'
     implementation 'org.codehaus.janino:janino:3.1.6'
 
+    // Optional dependencies, only needed for GsonSupport respectively Jackson2Support.
+    gsonSupportImplementation 'com.google.code.gson:gson:2.10.1'
+    jackson2SupportImplementation 'com.fasterxml.jackson.core:jackson-core:2.17.1'
+    jackson2SupportImplementation 'com.fasterxml.jackson.core:jackson-databind:2.17.1'
+
     // Use JUnit test framework
+    testImplementation 'com.google.code.gson:gson:2.10.1'
+    testImplementation 'com.fasterxml.jackson.core:jackson-core:2.17.1'
+    testImplementation 'com.fasterxml.jackson.core:jackson-databind:2.17.1'
     testImplementation 'junit:junit:4.12'
     testImplementation 'commons-beanutils:commons-beanutils:1.9.4'
     testImplementation 'org.assertj:assertj-core:3.26.0'

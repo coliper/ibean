@@ -83,7 +83,8 @@ That is all. There is no annotation, no configuration and no class to write.
 ## Quickstart
 
 1. *IBean* requires **Java 17** or newer.
-2. Add the dependency to your build. All libraries *IBean* depends on are added automatically.
+2. Add the dependency to your build. The libraries *IBean* needs are added automatically.
+   Gson and Jackson are optional, they are only needed for the [JSON support](#json-support).
 
    Gradle:
    ```groovy
@@ -700,11 +701,17 @@ Person renamed = person.clone().firstName("John Winston");
 
 ## JSON Support
 
-*IBean* integrates with [Jackson 2][_JacksonFramework] and [Gson][_GsonFramework]. To make a
-bean convertible to and from JSON
+*IBean* integrates with [Jackson 2][_JacksonFramework] and [Gson][_GsonFramework]. Both are
+**optional dependencies**: *IBean* does not add them to your project, so the JSON library you
+want to use must be a dependency of your project itself. Without them *IBean* works as
+usual, just without JSON support.
 
-1. extend `Jackson2Support` respectively `GsonSupport` in your bean interface (or both),
-2. register the *IBean* module respectively type adapter in Jackson or Gson.
+To make a bean convertible to and from JSON
+
+1. add Jackson (`com.fasterxml.jackson.core:jackson-databind`, version 2.x) or Gson
+   (`com.google.code.gson:gson`) to your build, if it is not already there,
+2. extend `Jackson2Support` respectively `GsonSupport` in your bean interface (or both),
+3. register the *IBean* module respectively type adapter in Jackson or Gson.
 
 ```Java
 public interface Person extends Jackson2Support, GsonSupport {
@@ -869,7 +876,7 @@ The builder offers these settings:
 | `withBeanStyleModern()` | modern fluent style with `Optional` getters |
 | `withBeanStyleCustom(style, generator)` | your own bean style |
 | `withToStringStyle(style)` | format of `toString()` (default `SHORT_PREFIX_STYLE`) |
-| `withDefaultInterfaceSupport()` | enables all built-in extension interfaces |
+| `withDefaultInterfaceSupport()` | enables all built-in extension interfaces (JSON support only if the JSON library is available) |
 | `withBuiltInInterfaceSupport(type)` | enables a single built-in extension interface |
 | `withPersistentSourceCode(dir, charset)` | writes the generated source code to a directory |
 | `withInMemorySourceCode()` | keeps generated source code in memory only (default) |

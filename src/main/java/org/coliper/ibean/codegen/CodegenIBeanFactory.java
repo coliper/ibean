@@ -16,6 +16,7 @@ package org.coliper.ibean.codegen;
 
 import static com.google.common.base.Preconditions.checkArgument;
 import static com.google.common.base.Preconditions.checkNotNull;
+import static com.google.common.base.Preconditions.checkState;
 
 import java.io.File;
 import java.io.IOException;
@@ -71,6 +72,7 @@ import org.coliper.ibean.extension.NullSafe;
 import org.coliper.ibean.extension.TempFreezable;
 import org.coliper.ibean.proxy.ExtensionSupport;
 import org.coliper.ibean.proxy.ProxyIBeanFactory;
+import org.coliper.ibean.util.OptionalDependencies;
 
 import com.google.common.base.Charsets;
 import com.google.common.collect.ImmutableMap;
@@ -112,21 +114,33 @@ public class CodegenIBeanFactory implements IBeanFactory {
     public static final String DEFAULT_PACKAGE_NAME =
             CodegenIBeanFactory.class.getPackage().getName() + ".generated";
 
-    //@formatter:off     
-    private static Map<Class<?>, ExtensionCodeGenerator> DEFAULT_EXT_GENERATOR_MAP = 
-            new ImmutableMap.Builder<Class<?>, ExtensionCodeGenerator>()
-                .put(NullSafe.class, new NullSafeExtensionCodeGenerator())
-                .put(CloneableBean.class, new CloneableBeanExtensionCodeGenerator())
-                .put(Completable.class, new CompletableExtensionCodeGenerator())
-                .put(Freezable.class, new FreezableExtensionCodeGenerator())
-                .put(TempFreezable.class, new FreezableExtensionCodeGenerator())
-                .put(GsonSupport.class, new GsonSupportExtensionCodeGenerator())
-                .put(Jackson2Support.class, new Jackson2SupportExtensionCodeGenerator())
-                .put(ModificationAware.class, new ModificationAwareExtensionCodeGenerator())
-                .put(ModificationAwareExt.class, new ModificationAwareExtensionCodeGenerator())
-                .put(LazyInitParent.class, new LazyInitExtensionCodeGenerator())
-                .build();
-    //@formatter:on     
+    private static final Map<Class<?>, ExtensionCodeGenerator> DEFAULT_EXT_GENERATOR_MAP =
+            createDefaultExtGeneratorMap();
+
+    /*
+     * Gson and Jackson are optional dependencies. Their extension interfaces and
+     * code generators are only touched if the respective library is available,
+     * otherwise loading them would fail with a NoClassDefFoundError.
+     */
+    private static Map<Class<?>, ExtensionCodeGenerator> createDefaultExtGeneratorMap() {
+        final ImmutableMap.Builder<Class<?>, ExtensionCodeGenerator> map =
+                new ImmutableMap.Builder<>();
+        map.put(NullSafe.class, new NullSafeExtensionCodeGenerator());
+        map.put(CloneableBean.class, new CloneableBeanExtensionCodeGenerator());
+        map.put(Completable.class, new CompletableExtensionCodeGenerator());
+        map.put(Freezable.class, new FreezableExtensionCodeGenerator());
+        map.put(TempFreezable.class, new FreezableExtensionCodeGenerator());
+        if (OptionalDependencies.isGsonAvailable()) {
+            map.put(GsonSupport.class, new GsonSupportExtensionCodeGenerator());
+        }
+        if (OptionalDependencies.isJackson2Available()) {
+            map.put(Jackson2Support.class, new Jackson2SupportExtensionCodeGenerator());
+        }
+        map.put(ModificationAware.class, new ModificationAwareExtensionCodeGenerator());
+        map.put(ModificationAwareExt.class, new ModificationAwareExtensionCodeGenerator());
+        map.put(LazyInitParent.class, new LazyInitExtensionCodeGenerator());
+        return map.build();
+    }
 
     /*
      * Converts a given bean type to a class name used for the generated
@@ -400,8 +414,31 @@ public class CodegenIBeanFactory implements IBeanFactory {
             return this;
         }
 
+        /**
+         * Enables a single built-in extension interface, for example
+         * {@link Freezable}. Use {@link #withDefaultInterfaceSupport()} to enable
+         * all of them.
+         * <p>
+         * {@code GsonSupport} and {@code Jackson2Support} need Gson respectively
+         * Jackson 2 on the classpath. {@link #withDefaultInterfaceSupport()}
+         * skips them if the library is missing.
+         *
+         * @param builtInExtensionInterface
+         *            one of the extension interfaces in package
+         *            {@code org.coliper.ibean.extension}
+         * @return the {@code Builder} instance itself to enable chained calls
+         * @throws IllegalArgumentException
+         *             if the given type is no built-in extension interface
+         * @throws IllegalStateException
+         *             if the extension interface requires a library that is not
+         *             available
+         */
         public Builder withBuiltInInterfaceSupport(Class<?> builtInExtensionInterface) {
             checkNotNull(builtInExtensionInterface, "builtInExtensionInterface");
+            final String missingLibrary =
+                    OptionalDependencies.missingLibraryFor(builtInExtensionInterface.getName());
+            checkState(missingLibrary == null, "%s requires %s on the classpath",
+                    builtInExtensionInterface.getName(), missingLibrary);
             ExtensionCodeGenerator codeGenerator =
                     DEFAULT_EXT_GENERATOR_MAP.get(builtInExtensionInterface);
             checkArgument(codeGenerator != null, "%s is not a built in extension interface",

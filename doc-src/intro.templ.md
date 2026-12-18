@@ -88,8 +88,10 @@ to work with in other situations:
     </dependency>
 ```
 
-All libraries *IBean* depends on are added automatically by Maven or Gradle. Then declare an
-interface and create instances with `IBean.newOf(...)`, as shown above.
+The libraries *IBean* needs are added automatically by Maven or Gradle. [Gson][_GsonFramework]
+and [Jackson][_JacksonFramework] are optional: add them to your build only if you want to use
+*IBean*'s [JSON support][_UG_Json]. Then declare an interface and create instances with
+`IBean.newOf(...)`, as shown above.
 
 
 ## Feature Overview
