@@ -61,13 +61,24 @@ javadoc {
 //                         "./doc-src/gson-2.4-javadoc")
 }
 
+// Placeholders in doc-src/*.md: $version$, $javadoc.url$, $source.url$, $userguide.url$
+
 task createPagesIntro(type: Copy) {
     from 'doc-src/intro.templ.md'
     into 'docs'
     filter {l -> l.replace('$version$', version)
                  .replace('$javadoc.url$', 'api')
-                 .replace('$source.url$', 'https://github.com/coliper/ibean/blob/master')}
+                 .replace('$source.url$', 'https://github.com/coliper/ibean/blob/master')
+                 .replace('$userguide.url$', 'userguide.md')}
     rename '.*', 'index.md'
+}
+
+task createPagesUserGuide(type: Copy) {
+    from 'doc-src/userguide.md'
+    into 'docs'
+    filter {l -> l.replace('$version$', version)
+                 .replace('$javadoc.url$', 'api')
+                 .replace('$source.url$', 'https://github.com/coliper/ibean/blob/master')}
 }
 
 task createRootReadme(type: Copy) {
@@ -75,12 +86,14 @@ task createRootReadme(type: Copy) {
     into buildDir
     filter {l -> l.replace('$version$', version)
                  .replace('$javadoc.url$', "https://static.javadoc.io/org.coliper/ibean/${version}")
-                 .replace('$source.url$', "https://github.com/coliper/ibean/blob/v${version}")}
+                 .replace('$source.url$', "https://github.com/coliper/ibean/blob/v${version}")
+                 .replace('$userguide.url$', 'https://coliper.github.io/ibean/userguide.html')}
     rename '.*', 'README.md'
 }
 
 task createUserManuals {
     dependsOn 'createPagesIntro'
+    dependsOn 'createPagesUserGuide'
     dependsOn 'createRootReadme'
 }
 
