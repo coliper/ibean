@@ -11,12 +11,11 @@ import java.time.LocalDate;
 import java.util.Optional;
 import java.util.function.Function;
 
-import org.coliper.ibean.BeanStyle;
 import org.coliper.ibean.IBean;
+import org.coliper.ibean.codegen.CodegenIBeanFactory;
 import org.coliper.ibean.extension.BeanIncompleteException;
 import org.coliper.ibean.extension.CloneableBean;
 import org.coliper.ibean.extension.Completable;
-import org.coliper.ibean.proxy.ProxyIBeanFactory;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -54,8 +53,8 @@ public class ModernBeanStyleSample {
         // We use a modern bean style with Optional support. Therefore we need
         // to set a custom factory into IBean. In real life you will do this
         // once during initialization of the application.
-        IBean.setFactory(ProxyIBeanFactory.builder().withDefaultInterfaceSupport()
-                .withBeanStyle(BeanStyle.MODERN).build());
+        IBean.setFactory(CodegenIBeanFactory.builder().withDefaultInterfaceSupport()
+                .withBeanStyleModern().build());
     }
 
     // Usually you have a lot of bean classes that should all behave similar.
@@ -87,7 +86,7 @@ public class ModernBeanStyleSample {
         // several reasons:
         //   - Outside of the creation process we only want to deal with interface Person, rather
         //     than with Person.Builder.
-        //   - Reused creation code, that is, calls of IBean.of() and assertComplete() go into this
+        //   - Reused creation code, that is, calls of IBean.newOf() and assertComplete() go into this
         //     method and do not need be called on every creation. And you ensure that call of
         //     assertComplete() is not forgotten.
         static Person create(Function<Person.Builder, Person> initFunc) {

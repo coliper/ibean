@@ -92,34 +92,37 @@
  *     Person personInstance = IBean.newOf(Person.class);
  * </code></pre>
  * 
- * <p>The <em>IBean</em> framework currently contains one implementation of 
- * {@link org.coliper.ibean.IBeanFactory} which is based
- * on Java proxies: {@link org.coliper.ibean.proxy.ProxyIBeanFactory}. Future versions of 
- * <em>IBean</em> will contain more factory types.<br>
- * If you need different settings than provided by the default factory inside 
+ * <p>The default factory is a {@link org.coliper.ibean.codegen.CodegenIBeanFactory}. It
+ * generates and compiles a plain Java class for each bean interface at runtime. Only in
+ * environments where runtime compilation is not possible, for example in a GraalVM native
+ * image, the default factory is a {@link org.coliper.ibean.proxy.ProxyIBeanFactory} instead,
+ * which implements beans with Java dynamic proxies.<br>
+ * If you need different settings than provided by the default factory inside
  * {@link org.coliper.ibean.IBean} you can create your own
  * factory instance:</p>
- * 
+ *
  * <pre><code>
- *     IBeanFactory factory = ProxyIBeanFactory.builder().withBeanStyle(BeanStyle.MODERN).build();
+ *     IBeanFactory factory = CodegenIBeanFactory.builder()
+ *             .withBeanStyleModern()
+ *             .withDefaultInterfaceSupport()
+ *             .build();
  *     Person personInstance = factory.create(Person.class);
  * </code></pre>
- * 
+ *
  * <p>In the previous example the factory is created with a different bean style. More about bean
- * styles in the related chapter below <a href="#bean-style">below</a><br>
+ * styles in the related chapter <a href="#bean-styles">below</a>.<br>
  * If you create your own factory you can put it into {@link org.coliper.ibean.IBean} for global
  * usage:</p>
- * 
+ *
  * <pre><code>
- *     IBeanFactory factory = ProxyIBeanFactory.builder().withBeanStyle(BeanStyle.MODERN).build();
  *     IBean.setFactory(factory);
  *     ...
  *     Person personInstance = IBean.newOf(Person.class);
  * </code></pre>
- * 
+ *
  * <p>For general information about bean factories see {@link org.coliper.ibean.IBeanFactory}.
- * Documentation how to customize a factory can be found in 
- * {@link org.coliper.ibean.proxy.ProxyIBeanFactory}.</p>
+ * Documentation how to customize a factory can be found in
+ * {@link org.coliper.ibean.codegen.CodegenIBeanFactory}.</p>
  * 
  * 
  * <h2 id="object-methods">Object Methods</h2>
@@ -136,7 +139,7 @@
  * is {@link org.apache.commons.lang3.builder.ToStringStyle#SHORT_PREFIX_STYLE}. See this style
  * to get an impression how a {@code toString()} output of an IBean looks like.
  * <p>You can adopt the behavior of {@code toString()} by customizing the factory. This is described
- * at {@link org.coliper.ibean.proxy.ProxyIBeanFactory.Builder#withToStringStyle(org.apache.commons.lang3.builder.ToStringStyle)}.</p>
+ * at {@link org.coliper.ibean.codegen.CodegenIBeanFactory.Builder#withToStringStyle(org.apache.commons.lang3.builder.ToStringStyle)}.</p>
  * 
  * <h3>{@code equals()</code> and <code>hashCode()}</h3>
  * 
@@ -216,7 +219,8 @@
  * A list of predefined extension interfaces can be found in
  * package {@link org.coliper.ibean.extension}. How to create a new extension
  * interface is described in
- * {@link org.coliper.ibean.proxy.ExtensionHandler} </p>
+ * {@link org.coliper.ibean.proxy.ExtensionHandler}. Custom extension interfaces are
+ * currently supported by {@link org.coliper.ibean.proxy.ProxyIBeanFactory} only.</p>
  * 
  * <h3>Default Bean Interface</h3>
  *

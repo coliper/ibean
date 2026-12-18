@@ -1,0 +1,564 @@
+/*
+ * Copyright (C) 2017 the original author or authors
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file except
+ * in compliance with the License. You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software distributed under the License
+ * is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express
+ * or implied. See the License for the specific language governing permissions and limitations under
+ * the License.
+ */
+
+package org.coliper.ibean.samples;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+
+import org.apache.commons.lang3.builder.ToStringStyle;
+import org.coliper.ibean.IBean;
+import org.coliper.ibean.IBeanFactory;
+import org.coliper.ibean.IBeanFieldMetaInfo;
+import org.coliper.ibean.InvalidIBeanTypeException;
+import org.coliper.ibean.codegen.CodegenIBeanFactory;
+import org.coliper.ibean.extension.BeanFrozenException;
+import org.coliper.ibean.extension.BeanIncompleteException;
+import org.coliper.ibean.extension.CloneableBean;
+import org.coliper.ibean.extension.Completable;
+import org.coliper.ibean.extension.Freezable;
+import org.coliper.ibean.extension.GsonSerializerDeserializerForIBeans;
+import org.coliper.ibean.extension.GsonSupport;
+import org.coliper.ibean.extension.Jackson2ModuleForIBeans;
+import org.coliper.ibean.extension.Jackson2Support;
+import org.coliper.ibean.extension.LazyInit;
+import org.coliper.ibean.extension.ModificationAwareExt;
+import org.coliper.ibean.extension.NullSafe;
+import org.coliper.ibean.extension.NullSafetyException;
+import org.coliper.ibean.extension.TempFreezable;
+import org.coliper.ibean.proxy.ExtensionSupport;
+import org.coliper.ibean.proxy.IBeanContext;
+import org.coliper.ibean.proxy.ProxyIBeanFactory;
+import org.coliper.ibean.proxy.handler.StatelessExtensionHandler;
+import org.junit.After;
+import org.junit.Test;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+
+/**
+ * Executable versions of the examples in the user guide (doc-src/userguide.md).
+ * Keeping them as tests guarantees that the documented code and outputs are
+ * correct. All examples use the default factory of {@link IBean} unless a
+ * custom factory is part of the example.
+ */
+public class UserGuideExamples {
+
+    @After
+    public void resetFactory() {
+        IBean.resetToDefaultFactory();
+    }
+
+    // ---- Hello World -------------------------------------------------------
+
+    public static interface Person {
+        String getName();
+
+        void setName(String name);
+
+        LocalDate getDateOfBirth();
+
+        void setDateOfBirth(LocalDate dateOfBirth);
+    }
+
+    @Test
+    public void helloWorld() {
+        Person person = IBean.newOf(Person.class);
+        person.setName("John");
+        person.setDateOfBirth(LocalDate.of(1977, 1, 1));
+
+        assertThat(person.getName()).isEqualTo("John");
+        assertThat(person.toString())
+                .isEqualTo("UserGuideExamples.Person[dateOfBirth=1977-01-01,name=John]");
+
+        Person other = IBean.newOf(Person.class);
+        other.setName("John");
+        other.setDateOfBirth(LocalDate.of(1977, 1, 1));
+        assertThat(person).isEqualTo(other);
+        assertThat(person.hashCode()).isEqualTo(other.hashCode());
+    }
+
+    // ---- Bean interfaces ---------------------------------------------------
+
+    public static interface Named {
+        String getName();
+
+        void setName(String name);
+    }
+
+    public static interface Employee extends Named {
+        int getEmployeeNo();
+
+        void setEmployeeNo(int no);
+
+        boolean isActive();
+
+        void setActive(boolean active);
+
+        List<String> getSkills();
+
+        void setSkills(List<String> skills);
+
+        // default methods are allowed and can use the getters
+        default String displayName() {
+            return getName() + " (#" + getEmployeeNo() + ")";
+        }
+    }
+
+    @Test
+    public void beanInterfaces() {
+        Employee employee = IBean.newOf(Employee.class);
+        assertThat(employee.getName()).isNull();
+        assertThat(employee.getEmployeeNo()).isZero();
+        assertThat(employee.isActive()).isFalse();
+
+        employee.setName("Ann");
+        employee.setEmployeeNo(17);
+        assertThat(employee.displayName()).isEqualTo("Ann (#17)");
+    }
+
+    public static interface Incomplete {
+        String getName(); // getter without setter
+    }
+
+    public static interface Mismatch {
+        long getCount();
+
+        void setCount(int c); // type does not match the getter
+    }
+
+    @Test
+    public void invalidBeanInterfaces() {
+        assertThatThrownBy(() -> IBean.newOf(Incomplete.class))
+                .isInstanceOf(InvalidIBeanTypeException.class);
+        assertThatThrownBy(() -> IBean.newOf(Mismatch.class))
+                .isInstanceOf(InvalidIBeanTypeException.class);
+    }
+
+    // read-only view with setters in a nested Builder interface
+    public static interface Address {
+        String getStreet();
+
+        String getCity();
+
+        public static interface Builder extends Address {
+            void setStreet(String s);
+
+            void setCity(String c);
+        }
+    }
+
+    @Test
+    public void readOnlyView() {
+        Address.Builder builder = IBean.newOf(Address.Builder.class);
+        builder.setStreet("Main Street 1");
+        builder.setCity("Springfield");
+        Address address = builder; // hand out the read-only view
+
+        assertThat(address.getCity()).isEqualTo("Springfield");
+        assertThatThrownBy(() -> IBean.newOf(Address.class))
+                .isInstanceOf(InvalidIBeanTypeException.class);
+    }
+
+    // ---- equals / hashCode / toString --------------------------------------
+
+    public static interface Customer {
+        Long getId();
+
+        void setId(Long id);
+
+        String getName();
+
+        void setName(String name);
+
+        default boolean _equals(Customer other) {
+            return Objects.equals(getId(), other.getId());
+        }
+
+        default int _hashCode() {
+            return Objects.hashCode(getId());
+        }
+    }
+
+    @Test
+    public void customEquals() {
+        Customer c1 = IBean.newOf(Customer.class);
+        c1.setId(1L);
+        c1.setName("ACME");
+        Customer c2 = IBean.newOf(Customer.class);
+        c2.setId(1L);
+        c2.setName("ACME Corporation");
+
+        assertThat(c1).isEqualTo(c2); // same id
+        assertThat(c1.hashCode()).isEqualTo(c2.hashCode());
+        assertThat(c1.equals(null)).isFalse();
+    }
+
+    public static interface Node {
+        String getName();
+
+        void setName(String n);
+
+        Node getNext();
+
+        void setNext(Node n);
+    }
+
+    @Test
+    public void cycles() {
+        Node a = IBean.newOf(Node.class);
+        a.setName("a");
+        Node b = IBean.newOf(Node.class);
+        b.setName("b");
+        a.setNext(b);
+        b.setNext(a); // cycle
+
+        // no StackOverflowError
+        a.hashCode();
+        assertThat(a.equals(a)).isTrue();
+        assertThat(a.toString()).startsWith("UserGuideExamples.Node[name=a,next=");
+    }
+
+    @Test
+    public void toStringStyles() {
+        IBeanFactory factory = CodegenIBeanFactory.builder()
+                .withDefaultInterfaceSupport()
+                .withToStringStyle(ToStringStyle.JSON_STYLE)
+                .build();
+        Person person = factory.create(Person.class);
+        person.setName("John");
+        assertThat(person.toString()).isEqualTo("{\"dateOfBirth\":null,\"name\":\"John\"}");
+    }
+
+    // ---- Bean styles -------------------------------------------------------
+
+    public static interface ModernPerson {
+        String name();
+
+        ModernPerson name(String n);
+
+        Optional<LocalDate> dateOfBirth();
+
+        ModernPerson dateOfBirth(LocalDate d);
+    }
+
+    @Test
+    public void modernBeanStyle() {
+        IBean.setFactory(CodegenIBeanFactory.builder()
+                .withBeanStyleModern()
+                .withDefaultInterfaceSupport()
+                .build());
+
+        ModernPerson person = IBean.newOf(ModernPerson.class).name("John");
+        assertThat(person.name()).isEqualTo("John");
+        assertThat(person.dateOfBirth()).isEmpty();
+
+        person.dateOfBirth(LocalDate.of(1977, 1, 1));
+        assertThat(person.dateOfBirth()).contains(LocalDate.of(1977, 1, 1));
+    }
+
+    public static interface ClassicOptionalPerson {
+        String getName();
+
+        void setName(String n);
+
+        Optional<LocalDate> getDateOfBirth();
+
+        void setDateOfBirth(LocalDate d);
+    }
+
+    @Test
+    public void classicBeanStyleWithOptional() {
+        IBean.setFactory(CodegenIBeanFactory.builder()
+                .withBeanStyleClassicWithOptional()
+                .withDefaultInterfaceSupport()
+                .build());
+
+        ClassicOptionalPerson person = IBean.newOf(ClassicOptionalPerson.class);
+        assertThat(person.getDateOfBirth()).isEmpty();
+        person.setDateOfBirth(LocalDate.of(1977, 1, 1));
+        assertThat(person.getDateOfBirth()).contains(LocalDate.of(1977, 1, 1));
+    }
+
+    @Test
+    public void optionalGetterNeedsOptionalStyle() {
+        // The default (classic) style does not accept Optional getters
+        assertThatThrownBy(() -> IBean.newOf(ClassicOptionalPerson.class))
+                .isInstanceOf(InvalidIBeanTypeException.class);
+    }
+
+    // ---- Extension interfaces ----------------------------------------------
+
+    public static interface SafePerson extends NullSafe {
+        String getName();
+
+        void setName(String n);
+    }
+
+    @Test
+    public void nullSafe() {
+        SafePerson person = IBean.newOf(SafePerson.class);
+        assertThatThrownBy(person::getName).isInstanceOf(NullSafetyException.class);
+        person.setName("John");
+        assertThat(person.getName()).isEqualTo("John");
+    }
+
+    public static interface FrozenPerson extends Freezable<FrozenPerson> {
+        String getName();
+
+        void setName(String n);
+    }
+
+    @Test
+    public void freezable() {
+        FrozenPerson person = IBean.newOf(FrozenPerson.class);
+        person.setName("John");
+        person.freeze();
+
+        assertThat(person.isFrozen()).isTrue();
+        assertThatThrownBy(() -> person.setName("Paul"))
+                .isInstanceOf(BeanFrozenException.class);
+        assertThat(person.getName()).isEqualTo("John");
+    }
+
+    public static interface Settings extends TempFreezable<Settings> {
+        int getTimeout();
+
+        void setTimeout(int t);
+    }
+
+    @Test
+    public void tempFreezable() {
+        Settings settings = IBean.newOf(Settings.class);
+        settings.freeze();
+        assertThatThrownBy(() -> settings.setTimeout(10))
+                .isInstanceOf(BeanFrozenException.class);
+        settings.unfreeze();
+        settings.setTimeout(10);
+        assertThat(settings.getTimeout()).isEqualTo(10);
+    }
+
+    public static interface TrackedPerson extends ModificationAwareExt {
+        String getName();
+
+        void setName(String n);
+
+        int getAge();
+
+        void setAge(int a);
+    }
+
+    @Test
+    public void modificationAware() {
+        TrackedPerson person = IBean.newOf(TrackedPerson.class);
+        assertThat(person.isModified()).isFalse();
+
+        person.setName("John");
+        assertThat(person.isModified()).isTrue();
+        assertThat(person.getModifiedFieldNames()).containsExactly("name");
+        assertThat(person.allFieldsModified()).isFalse();
+
+        person.setAge(42);
+        assertThat(person.allFieldsModified()).isTrue();
+
+        person.resetModified();
+        assertThat(person.isModified()).isFalse();
+        assertThat(person.getModifiedFieldNames()).isEmpty();
+    }
+
+    public static interface CompletePerson extends Completable<CompletePerson> {
+        String getFirstName();
+
+        void setFirstName(String n);
+
+        String getLastName();
+
+        void setLastName(String n);
+
+        Optional<LocalDate> getDateOfBirth();
+
+        void setDateOfBirth(LocalDate d);
+    }
+
+    @Test
+    public void completable() {
+        IBean.setFactory(CodegenIBeanFactory.builder()
+                .withBeanStyleClassicWithOptional()
+                .withDefaultInterfaceSupport()
+                .build());
+
+        CompletePerson person = IBean.newOf(CompletePerson.class);
+        person.setFirstName("John");
+        assertThat(person.isComplete()).isFalse();
+        assertThatThrownBy(person::assertComplete)
+                .isInstanceOf(BeanIncompleteException.class);
+
+        person.setLastName("Doe"); // dateOfBirth is optional
+        assertThat(person.isComplete()).isTrue();
+        assertThat(person.assertComplete()).isSameAs(person);
+    }
+
+    public static interface LazyAddress extends LazyInit {
+        String getCity();
+
+        void setCity(String c);
+    }
+
+    public static interface LazyCustomer extends LazyInit {
+        String getName();
+
+        void setName(String n);
+
+        LazyAddress getAddress();
+
+        void setAddress(LazyAddress a);
+    }
+
+    @Test
+    public void lazyInit() {
+        LazyCustomer customer = IBean.newOf(LazyCustomer.class);
+        // no NullPointerException: the address is created on first access
+        customer.getAddress().setCity("Springfield");
+        assertThat(customer.getAddress().getCity()).isEqualTo("Springfield");
+    }
+
+    public static interface Order extends CloneableBean<Order> {
+        String getId();
+
+        void setId(String id);
+
+        List<String> getItems();
+
+        void setItems(List<String> items);
+    }
+
+    @Test
+    public void cloning() {
+        Order order = IBean.newOf(Order.class);
+        order.setId("4711");
+        order.setItems(new java.util.ArrayList<>(List.of("apple")));
+
+        Order shallow = order.clone();
+        assertThat(shallow).isEqualTo(order).isNotSameAs(order);
+        assertThat(shallow.getItems()).isSameAs(order.getItems());
+
+        Order deep = order.deepClone();
+        assertThat(deep).isEqualTo(order);
+        assertThat(deep.getItems()).isNotSameAs(order.getItems());
+    }
+
+    // ---- Configuration -----------------------------------------------------
+
+    @Test
+    public void selectedExtensionsOnly() {
+        IBeanFactory factory = CodegenIBeanFactory.builder()
+                .withBuiltInInterfaceSupport(Freezable.class)
+                .build();
+        FrozenPerson person = factory.create(FrozenPerson.class);
+        assertThat(person.freeze().isFrozen()).isTrue();
+
+        // NullSafe is not enabled in this factory: as a marker interface
+        // without methods it is silently ignored
+        SafePerson safePerson = factory.create(SafePerson.class);
+        assertThat(safePerson.getName()).isNull();
+
+        // an extension interface with methods that is not enabled makes the
+        // bean type invalid
+        IBeanFactory nullSafeOnly = CodegenIBeanFactory.builder()
+                .withBuiltInInterfaceSupport(NullSafe.class)
+                .build();
+        assertThatThrownBy(() -> nullSafeOnly.create(FrozenPerson.class))
+                .isInstanceOf(InvalidIBeanTypeException.class);
+    }
+
+    // ---- Custom extension (proxy based factory) ----------------------------
+
+    /** Custom extension interface: trims all String values passed to setters. */
+    public static interface Trimmed {
+    }
+
+    public static class TrimmedHandler extends StatelessExtensionHandler {
+        @Override
+        public Object interceptSetterCall(IBeanContext<?> context, IBeanFieldMetaInfo fieldMeta,
+                Object newValue, Object proxyInstance) {
+            return newValue instanceof String ? ((String) newValue).trim() : newValue;
+        }
+    }
+
+    public static interface Comment extends Trimmed {
+        String getText();
+
+        void setText(String t);
+    }
+
+    @Test
+    public void customExtension() {
+        IBeanFactory factory = ProxyIBeanFactory.builder()
+                .withDefaultInterfaceSupport()
+                .withInterfaceSupport(new ExtensionSupport(Trimmed.class,
+                        TrimmedHandler.class, false /* stateless */))
+                .build();
+        Comment comment = factory.create(Comment.class);
+        comment.setText("  Hello  ");
+        assertThat(comment.getText()).isEqualTo("Hello");
+    }
+
+    // ---- JSON --------------------------------------------------------------
+
+    public static interface JsonPerson extends GsonSupport, Jackson2Support {
+        String getName();
+
+        void setName(String n);
+
+        int getAge();
+
+        void setAge(int a);
+    }
+
+    @Test
+    public void gson() {
+        Gson gson = new GsonBuilder()
+                .registerTypeHierarchyAdapter(GsonSupport.class,
+                        new GsonSerializerDeserializerForIBeans())
+                .create();
+        JsonPerson person = IBean.newOf(JsonPerson.class);
+        person.setName("John");
+        person.setAge(42);
+
+        String json = gson.toJson(person);
+        assertThat(json).isEqualTo("{\"age\":42,\"name\":\"John\"}");
+        JsonPerson copy = gson.fromJson(json, JsonPerson.class);
+        assertThat(copy).isEqualTo(person);
+    }
+
+    @Test
+    public void jackson() throws Exception {
+        ObjectMapper mapper = new ObjectMapper();
+        mapper.registerModule(new Jackson2ModuleForIBeans());
+        JsonPerson person = IBean.newOf(JsonPerson.class);
+        person.setName("John");
+        person.setAge(42);
+
+        String json = mapper.writeValueAsString(person);
+        assertThat(json).isEqualTo("{\"age\":42,\"name\":\"John\"}");
+        JsonPerson copy = mapper.readValue(json, JsonPerson.class);
+        assertThat(copy).isEqualTo(person);
+    }
+}

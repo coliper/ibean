@@ -96,19 +96,20 @@ public abstract class BeanStyle {
     public static final BeanStyle CLASSIC = ClassicBeanStyle.INSTANCE;
 
     /**
-     * Predefined bean style mostly following the commonly known Java beans
-     * specification with the exception of an {@code Optional} support in
-     * getters.
-     * 
-     * @see ClassicBeanStyleWithOptionalSupport
+     * Predefined bean style with getters and setters named like the property,
+     * setters returning the bean for chaining, and with {@code Optional}
+     * support in getters.
+     *
+     * @see ModernBeanStyle
      */
     public static final BeanStyle MODERN = ModernBeanStyle.INSTANCE;
 
     /**
-     * Predefined bean style with a different naming of the setters and getters
-     * and with {@code Optional} support in getters.
-     * 
-     * @see ModernBeanStyle
+     * Predefined bean style mostly following the commonly known Java beans
+     * specification with the exception of an {@code Optional} support in
+     * getters.
+     *
+     * @see ClassicBeanStyleWithOptionalSupport
      */
     public static final BeanStyle CLASSIC_WITH_OPTIONAL =
             ClassicBeanStyleWithOptionalSupport.INSTANCE;

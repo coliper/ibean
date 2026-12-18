@@ -84,7 +84,7 @@ public interface BeanStyleSpecificCodeGenerator {
         @Override
         public CodeBlock createGetterEndBlock(IBeanFieldMetaInfo fieldMeta) {
             if (fieldMeta.hasOptionalSupport()) {
-                return CodeBlock.builder().addStatement("return Optional.of($L)",
+                return CodeBlock.builder().addStatement("return Optional.ofNullable($L)",
                         CommonCodeSnippets.TEMP_VALUE_VARIABLE_NAME).build();
             } else {
                 return BeanStyleSpecificCodeGenerator.super.createGetterEndBlock(fieldMeta);

@@ -50,16 +50,16 @@ import org.coliper.ibean.beanstyle.ModernBeanStyle;
  * <code>dateOfBirth</code> is set as optional so it will not be considered when
  * checking for completeness: <code>
  * // will throw no exception as firstName and lastName are set
- * Person person1 = IBean.of(Person.class).firstName("John").lastName("Doe").assertComplete();
+ * Person person1 = IBean.newOf(Person.class).firstName("John").lastName("Doe").assertComplete();
  *
  * // will throw exception as firstName was not set
- * Person person2 = IBean.of(Person.class).lastName("Doe").assertComplete();
+ * Person person2 = IBean.newOf(Person.class).lastName("Doe").assertComplete();
  *
  * // will throw exception as lastName is null
- * Person person3 = IBean.of(Person.class).firstName("John").lastName(null).assertComplete();
+ * Person person3 = IBean.newOf(Person.class).firstName("John").lastName(null).assertComplete();
  *
  * // will throw no exception; setting dateOfBirth here is optional
- * Person person4 = IBean.of(Person.class)
+ * Person person4 = IBean.newOf(Person.class)
  *      .firstName("John")
  *      .dateOfBirth(LocalDate.of(11, 11, 1977))
  *      .lastName("Doe").assertComplete();

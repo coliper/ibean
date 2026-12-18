@@ -13,15 +13,10 @@
  */
 
 /**
- * Contains an {@link org.coliper.ibean.IBeanFactory} implementation that uses
- * Java proxy technology (see {@link java.lang.reflect.Proxy}). Beans are
- * created as interface proxies.<br>
- * Factory implementation is {@link org.coliper.ibean.proxy.ProxyIBeanFactory}.
- * See this class to check out its different configuration and customization
- * options.
- * <p>
- * {@link org.coliper.ibean.proxy.ExtensionSupport} is used to configure
- * handlers for custom extension interfaces.
+ * Contains the default {@link org.coliper.ibean.IBeanFactory} implementation,
+ * {@link org.coliper.ibean.codegen.CodegenIBeanFactory}. It generates Java
+ * source code for each bean interface and compiles it at runtime into a plain
+ * Java class. See this class for its configuration options.
  * <p>
  * Most other classes in this package are used internally by the framework.
  * 

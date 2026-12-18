@@ -20,6 +20,7 @@ import static com.google.common.base.Preconditions.checkNotNull;
 import java.io.File;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.net.URL;
 import java.lang.reflect.InvocationTargetException;
 import java.nio.charset.Charset;
 import java.util.ArrayList;
@@ -75,8 +76,34 @@ import com.google.common.base.Charsets;
 import com.google.common.collect.ImmutableMap;
 
 /**
- * @author alex@coliper.org
+ * The default {@link IBeanFactory}. For each bean interface it generates Java
+ * source code of an implementing class and compiles it at runtime. The
+ * resulting beans are plain Java classes, so getter and setter calls do not
+ * involve any reflection. Each bean type is compiled once, the first time it is
+ * used by the factory.
+ * <p>
+ * Factories are created with a {@link Builder}:
  *
+ * <pre>
+ * <code>
+ * CodegenIBeanFactory factory = CodegenIBeanFactory.builder()
+ *         .withBeanStyleModern()
+ *         .withToStringStyle(ToStringStyle.JSON_STYLE)
+ *         .withDefaultInterfaceSupport()
+ *         .build();
+ * Person person = factory.create(Person.class);
+ * </code>
+ * </pre>
+ *
+ * The factory needs to compile classes at runtime. This works in any regular
+ * JVM, with a JDK as well as with a JRE, but not for example in a GraalVM native
+ * image. Use {@link #isRuntimeCompilationAvailable()} to check this, and
+ * {@link ProxyIBeanFactory} as a fallback. The default factory in
+ * {@link org.coliper.ibean.IBean} does this automatically.
+ * <p>
+ * Instances of this class are thread safe.
+ *
+ * @author alex@coliper.org
  */
 public class CodegenIBeanFactory implements IBeanFactory {
 
@@ -142,6 +169,53 @@ public class CodegenIBeanFactory implements IBeanFactory {
                 }
             };
 
+    /**
+     * Minimal bean type used by {@link #isRuntimeCompilationAvailable()}. Only
+     * public because generated code needs access to it; not meant to be used
+     * otherwise.
+     */
+    public static interface CompilationProbe {
+        int getValue();
+
+        void setValue(int v);
+    }
+
+    // null as long as not yet checked
+    private static volatile Boolean runtimeCompilationAvailable;
+
+    /**
+     * Tells if beans can be compiled at runtime in the current environment,
+     * which is the prerequisite for using {@link CodegenIBeanFactory}. That is
+     * the case in any regular JVM, with a JDK as well as with a JRE. It is not
+     * the case for example in a GraalVM native image or in environments that
+     * forbid defining classes at runtime. In such environments use
+     * {@link ProxyIBeanFactory} instead.
+     * <p>
+     * The check compiles a small bean type once and caches the result. The
+     * default factory in {@link org.coliper.ibean.IBean} uses this method to
+     * decide between {@link CodegenIBeanFactory} and {@link ProxyIBeanFactory}.
+     *
+     * @return {@code true} if runtime compilation of beans works
+     */
+    public static boolean isRuntimeCompilationAvailable() {
+        Boolean available = runtimeCompilationAvailable;
+        if (available == null) {
+            available = Boolean.valueOf(probeRuntimeCompilation());
+            runtimeCompilationAvailable = available;
+        }
+        return available.booleanValue();
+    }
+
+    private static boolean probeRuntimeCompilation() {
+        try {
+            final CompilationProbe probe = builder().build().create(CompilationProbe.class);
+            probe.setValue(42);
+            return probe.getValue() == 42;
+        } catch (Exception | LinkageError e) {
+            return false;
+        }
+    }
+
     private static Optional<Class<?>> findSubOrSuperTypeInCollection(Class<?> type,
             Collection<Class<?>> typeCollection) {
         for (Class<?> typeElement : typeCollection) {
@@ -153,7 +227,7 @@ public class CodegenIBeanFactory implements IBeanFactory {
     }
 
     /**
-     * Creates a {@link Builder} for setting up a new {@link ProxyIBeanFactory}.
+     * Creates a {@link Builder} for setting up a new {@link CodegenIBeanFactory}.
      * See class description above for an usage example.
      * 
      * @return the {@link Builder}
@@ -164,25 +238,24 @@ public class CodegenIBeanFactory implements IBeanFactory {
 
     //@formatter:off     
     /**
-     * Used for creating new instances of {@link ProxyIBeanFactory}.
+     * Used for creating new instances of {@link CodegenIBeanFactory}.
      * {@code Builder}s are not created by constructor, they are exclusively
-     * created by calling {@link ProxyIBeanFactory#builder()}.
+     * created by calling {@link CodegenIBeanFactory#builder()}.
      * <pre>
      * <code>
-     * ProxyIBeanFactory factory = ProxyIBeanFactory.builder()
-     *         .withBeanStyle(BeanStyle.MODERN_WITH_OPTIONAL)
+     * CodegenIBeanFactory factory = CodegenIBeanFactory.builder()
+     *         .withBeanStyleModern()
      *         .withToStringStyle(myToStringStyle)
      *         .withDefaultInterfaceSupport()
-     *         .withInterfaceSupport(extensionSupport1)
-     *         .withInterfaceSupport(extensionSupport2)
      *         .build();
      * </code>
      * </pre>
      * <p>
-     * Please note that a newly built {@code ProxyIBeanFactory} does not contain any
+     * Please note that a newly built {@code CodegenIBeanFactory} does not contain any
      * extension interface support by default. Even the standard extension interfaces (like
-     * {@link NullSafe} or {@link Freezable}) are not supported out of the box, you need to 
-     * use {@link Builder#withDefaultInterfaceSupport()} when building the factory.
+     * {@link NullSafe} or {@link Freezable}) are not supported out of the box, you need to
+     * use {@link Builder#withDefaultInterfaceSupport()} or
+     * {@link Builder#withBuiltInInterfaceSupport(Class)} when building the factory.
      */
     //@formatter:on     
     public static class Builder {
@@ -305,11 +378,11 @@ public class CodegenIBeanFactory implements IBeanFactory {
          */
 
         /**
-         * Convenience method that registers all default extension interfaces
-         * with their default handlers. Should be used instead of calling
-         * {@link #withInterfaceSupport(ExtensionSupport)} several times.
+         * Convenience method that enables all built-in extension interfaces.
+         * Should be used instead of calling
+         * {@link #withBuiltInInterfaceSupport(Class)} several times.
          * <p>
-         * Please note that a newly built {@code ProxyIBeanFactory} does not
+         * Please note that a newly built {@code CodegenIBeanFactory} does not
          * contain any extension interface support by default. Even the standard
          * extension interfaces (like {@link NullSafe} or {@link Freezable}) are
          * not supported out of the box, you need to use this method when
@@ -339,7 +412,7 @@ public class CodegenIBeanFactory implements IBeanFactory {
         }
 
         /**
-         * Finally creates the specified {@link ProxyIBeanFactory}. Although it
+         * Finally creates the specified {@link CodegenIBeanFactory}. Although it
          * is meant that per builder instance this method is executed only once
          * and as a final call, it is not prohibited that the factory is
          * modified afterwards with further {@code withXXX} calls and several
@@ -355,7 +428,36 @@ public class CodegenIBeanFactory implements IBeanFactory {
         }
     }
 
-    private final ClassLoader beanClassLoader;
+    /**
+     * Class loader that first delegates to the class loader of a bean interface
+     * and, for classes not found there, to the class loader of the IBean
+     * library. Used as parent of the compiling class loader, so that generated
+     * code sees both the bean interface (and its field types) and the IBean
+     * runtime classes it uses.
+     */
+    private static final class BeanAndLibraryClassLoader extends ClassLoader {
+        private final ClassLoader libraryClassLoader;
+
+        BeanAndLibraryClassLoader(ClassLoader beanClassLoader, ClassLoader libraryClassLoader) {
+            super(beanClassLoader);
+            this.libraryClassLoader = libraryClassLoader;
+        }
+
+        @Override
+        protected Class<?> findClass(String name) throws ClassNotFoundException {
+            return this.libraryClassLoader.loadClass(name);
+        }
+
+        @Override
+        protected URL findResource(String name) {
+            return this.libraryClassLoader.getResource(name);
+        }
+    }
+
+    // Compiling class loaders, one per class loader of the bean interfaces.
+    private final Map<ClassLoader, JavaSourceClassLoader> compilingClassLoaders =
+            new ConcurrentHashMap<>();
+    private final ResourceFinder resourceFinder;
     private final Map<Class<?>, Class<?>> implementationTypeMap = new ConcurrentHashMap<>();
     private final ResourceCreator resourceCreator;
     private final Map<Class<?>, ExtensionCodeGenerator> extensionCodeGeneratorMap;
@@ -404,8 +506,7 @@ public class CodegenIBeanFactory implements IBeanFactory {
             this.sourceCharset = INTERNAL_CODE_CHARSET;
             this.removeCodeAfterCompilation = true;
         }
-        this.beanClassLoader = new JavaSourceClassLoader(this.getClass().getClassLoader(),
-                resourceFinder, this.sourceCharset.name());
+        this.resourceFinder = resourceFinder;
         this.extensionCodeGeneratorMap = extensionCodeGeneratorMap;
         this.genCodePackageName = genCodePackageName;
         this.implTypeNameFunc = implTypeNameFunc;
@@ -449,11 +550,10 @@ public class CodegenIBeanFactory implements IBeanFactory {
         final String beanSourceCode =
                 this.createBeanSource(beanInterfaceType, implementationClassName);
         final String resourceName = ClassFile.getSourceResourceName(fullImplementationClassName);
-        System.out.println(beanSourceCode);
-        // this.resourceCreator.
         this.addCode(resourceName, beanSourceCode);
         try {
-            return this.beanClassLoader.loadClass(fullImplementationClassName);
+            return this.compilingClassLoaderFor(beanInterfaceType)
+                    .loadClass(fullImplementationClassName);
         } catch (ClassNotFoundException e) {
             throw new IllegalStateException("failed creating implementation class '"
                     + fullImplementationClassName + "' for bean type " + beanInterfaceType, e);
@@ -462,6 +562,27 @@ public class CodegenIBeanFactory implements IBeanFactory {
                 this.resourceCreator.deleteResource(resourceName);
             }
         }
+    }
+
+    /*
+     * Generated code must be compiled against the bean interface as loaded by
+     * the interface's own class loader, which may differ from the class loader
+     * of the IBean library (application servers, Spring Boot DevTools, OSGi
+     * etc.). Therefore there is one compiling class loader per bean class
+     * loader.
+     */
+    private JavaSourceClassLoader compilingClassLoaderFor(Class<?> beanInterfaceType) {
+        final ClassLoader libraryClassLoader = CodegenIBeanFactory.class.getClassLoader();
+        final ClassLoader beanClassLoader = beanInterfaceType.getClassLoader() == null
+                ? libraryClassLoader
+                : beanInterfaceType.getClassLoader();
+        return this.compilingClassLoaders.computeIfAbsent(beanClassLoader, loader -> {
+            final ClassLoader parent = loader == libraryClassLoader
+                    ? libraryClassLoader
+                    : new BeanAndLibraryClassLoader(loader, libraryClassLoader);
+            return new JavaSourceClassLoader(parent, this.resourceFinder,
+                    this.sourceCharset.name());
+        });
     }
 
     private void addCode(String fullImplementationClassName, String beanSourceCode) {

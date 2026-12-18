@@ -14,6 +14,7 @@
 
 package org.coliper.ibean;
 
+import org.coliper.ibean.codegen.CodegenIBeanFactory;
 import org.coliper.ibean.proxy.ProxyIBeanFactory;
 
 //@formatter:off 
@@ -87,8 +88,11 @@ import org.coliper.ibean.proxy.ProxyIBeanFactory;
  * See <a href="{@docRoot}/org/coliper/ibean/package-summary.html"> IBean
  * tutorial</a> for a more holistic view on <em>IBean</em>.
  * <p>
- * At the moment there is only one {@code IBeanFactory} implementation which is
- * {@link ProxyIBeanFactory}.
+ * There are two {@code IBeanFactory} implementations:
+ * {@link CodegenIBeanFactory}, which compiles bean implementations at runtime and
+ * is used by default, and {@link ProxyIBeanFactory}, which is based on Java
+ * dynamic proxies and serves as a fallback where runtime compilation is not
+ * possible.
  * 
  * @author alex@coliper.org
  */
