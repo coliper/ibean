@@ -378,7 +378,16 @@ public class CodegenIBeanFactory implements IBeanFactory {
 
         final ResourceFinder resourceFinder;
         if (sourceDirectory != null) {
-            resourceFinder = new DirectoryResourceFinder(sourceDirectory);
+            // DirectoryResourceFinder caches directory listings, so a single
+            // instance would not see source files created after its first
+            // lookup. Use a fresh finder for every lookup instead.
+            resourceFinder = new ResourceFinder() {
+                @Override
+                public Resource findResource(String resourceName) {
+                    return new DirectoryResourceFinder(sourceDirectory)
+                            .findResource(resourceName);
+                }
+            };
             this.resourceCreator = new DirectoryResourceCreator(sourceDirectory);
             this.sourceCharset = sourceCharset;
             this.removeCodeAfterCompilation = false;
