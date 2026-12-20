@@ -17,33 +17,52 @@ package org.coliper.ibean.extension;
 import org.coliper.ibean.beanstyle.ModernBeanStyle;
 
 /**
- * Extension interface that allows setting the status of a bean to immutable
- * ("frozen") by preventing all further setter calls.<br>
- * The generic type <code>T</code> of this interface should be set to the bean
- * type. The generic type is used in {@link #freeze()} to allow chaining
- * {@link #freeze()} to modern bean style setters.
+ * Extension interface that makes a bean immutable ("frozen"): after
+ * {@link #freeze()} every setter throws a {@link BeanFrozenException}.
+ *
+ * <pre>
+ * <code>
+ * public interface Person extends Freezable&lt;Person&gt; {
+ *     String getName();
+ *     void setName(String name);
+ * }
+ *
+ * Person person = IBean.newOf(Person.class);
+ * person.setName("John");
+ * person.freeze();
+ * person.setName("Paul");    // throws BeanFrozenException
+ * </code>
+ * </pre>
+ *
+ * The type parameter {@code T} should be the bean type. It is the return type
+ * of {@link #freeze()}, which allows to chain it with setters of the
+ * {@link ModernBeanStyle}, for example {@code bean.name("John").freeze()}.
  * <p>
- * If you want to be able to make the bean immutable again use sub interface
+ * Freezing affects only the bean itself, not the objects it references, like
+ * nested beans or collections. Clones of a frozen bean (see
+ * {@link CloneableBean}) are not frozen. To make a bean mutable again use
  * {@link TempFreezable}.
- * <p>
- * The bean instance is set to immutable (aka frozen) by calling
- * {@link #freeze()}. All subsequent calls to any setter will cause a
- * {@link BeanFrozenException} to be thrown from the setter.
- * 
+ *
+ * @param <T>
+ *            the bean type
  * @author alex@coliper.org
  */
 public interface Freezable<T> {
     /**
-     * Set the bean to immutable and prevents all further setter calls.
-     * 
-     * @return this (the bean itself); used for chaining with setter calls in
+     * Makes the bean immutable, so that all further setter calls throw a
+     * {@link BeanFrozenException}. Calling it on a frozen bean has no effect.
+     *
+     * @return this bean, for chaining with setter calls in
      *         {@link ModernBeanStyle}
      */
     T freeze();
 
     /**
-     * @return <code>true</code> if the bean was switched to immutable with a
-     *         previous {@link #freeze()} call
+     * Tells if the bean is frozen.
+     *
+     * @return {@code true} if {@link #freeze()} was called (and, for a
+     *         {@link TempFreezable}, not reverted by
+     *         {@link TempFreezable#unfreeze()})
      */
     boolean isFrozen();
 }

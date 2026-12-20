@@ -20,74 +20,67 @@ import org.coliper.ibean.beanstyle.ClassicBeanStyleWithOptionalSupport;
 import org.coliper.ibean.beanstyle.ModernBeanStyle;
 
 /**
- * Extension interface that allows runtime checking whether all fields of a bean
- * have been initialized, that is, are not null.<br>
- * The generic type <code>T</code> should always be set to the bean type. The
- * type is used in {@link #assertComplete()} and is done to be able to put
- * {@link #assertComplete()} at the end of an initialization chain. See example
- * below.
- * <p>
- * If used together with a bean style with {@link Optional} support (
- * {@link ClassicBeanStyleWithOptionalSupport} and {@link ModernBeanStyle}) some
- * bean fields can be set to not mandatory and will be left out of the not-null
- * check.<br>
- * Here you find an example that also uses modern bean style (see
- * {@link ModernBeanStyle}): <code>
+ * Extension interface that checks whether all mandatory fields of a bean have
+ * a value other than {@code null}.
+ * <ul>
+ * <li>Fields with a getter returning {@link Optional} are optional and are not
+ * checked. Such getters require a bean style with {@code Optional} support,
+ * {@link ClassicBeanStyleWithOptionalSupport} or {@link ModernBeanStyle}.</li>
+ * <li>Primitive fields always have a value and are not checked either.</li>
+ * <li>All other fields are mandatory.</li>
+ * </ul>
+ * The type parameter {@code T} should be the bean type. It is the return type
+ * of {@link #assertComplete()}, which allows to put the check at the end of a
+ * chain of setter calls. For example with {@link ModernBeanStyle}:
+ *
+ * <pre>
+ * <code>
  * public interface Person extends Completable&lt;Person&gt; {
  *     String firstName();
  *     Person firstName(String s);
- *     
+ *
  *     String lastName();
  *     Person lastName(String s);
- *     
- *     Optional&lt;LocalDate&gt; dateOfBirth();
+ *
+ *     Optional&lt;LocalDate&gt; dateOfBirth();    // optional
  *     Person dateOfBirth(LocalDate d);
  * }
+ *
+ * // IBean configured with the modern bean style
+ * // fine, dateOfBirth is optional
+ * Person p1 = IBean.newOf(Person.class).firstName("John").lastName("Doe").assertComplete();
+ *
+ * // throws BeanIncompleteException, firstName is missing
+ * Person p2 = IBean.newOf(Person.class).lastName("Doe").assertComplete();
+ *
+ * // throws BeanIncompleteException, lastName is null
+ * Person p3 = IBean.newOf(Person.class).firstName("John").lastName(null).assertComplete();
  * </code>
- * 
- * {@link #assertComplete()} should now always be called after the
- * initialization of a <code>Person</code> bean is completed.
- * <code>dateOfBirth</code> is set as optional so it will not be considered when
- * checking for completeness: <code>
- * // will throw no exception as firstName and lastName are set
- * Person person1 = IBean.newOf(Person.class).firstName("John").lastName("Doe").assertComplete();
+ * </pre>
  *
- * // will throw exception as firstName was not set
- * Person person2 = IBean.newOf(Person.class).lastName("Doe").assertComplete();
+ * {@code Completable} checks values, not setter calls. To find out which
+ * setters were called use {@link ModificationAwareExt}.
  *
- * // will throw exception as lastName is null
- * Person person3 = IBean.newOf(Person.class).firstName("John").lastName(null).assertComplete();
- *
- * // will throw no exception; setting dateOfBirth here is optional
- * Person person4 = IBean.newOf(Person.class)
- *      .firstName("John")
- *      .dateOfBirth(LocalDate.of(11, 11, 1977))
- *      .lastName("Doe").assertComplete();
- * </code>
- * <p>
- * <em>Attention:</em><code>Completable</code> checks all (mandatory) fields
- * from being not null. Contrary to {@link ModificationAware} it does not check
- * if any setter was called. And for declaring a field as non-mandatory it is
- * not enough to just return {@link Optional} from the getter, you also have to
- * use a bean style with optional support like
- * {@link ClassicBeanStyleWithOptionalSupport} and {@link ModernBeanStyle}.
- * 
+ * @param <T>
+ *            the bean type
  * @author alex@coliper.org
  */
 public interface Completable<T> {
     /**
-     * @return <code>true</code> if all (non-optional) bean fields are not
-     *         <code>null</code>
+     * Checks if all mandatory fields have a value other than {@code null}.
+     *
+     * @return {@code true} if all mandatory fields are set
      * @see Completable
      */
     boolean isComplete();
 
     /**
-     * Checks if all (non-optional) bean fields are not <code>null</code>.
-     * 
-     * @return this bean if all fields are set and check was successful
+     * Checks if all mandatory fields have a value other than {@code null} and
+     * throws an exception otherwise.
+     *
+     * @return this bean, for chaining
      * @throws BeanIncompleteException
-     *             if some of the (mandatory) fields are <code>null</code>
+     *             if a mandatory field is {@code null}
      * @see Completable
      */
     T assertComplete() throws BeanIncompleteException;

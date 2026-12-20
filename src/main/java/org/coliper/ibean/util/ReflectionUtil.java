@@ -34,7 +34,8 @@ import com.google.common.collect.ImmutableMap;
 import com.google.common.reflect.Reflection;
 
 /**
- * Contains static helper methods related to classes and reflection.
+ * Contains static helper methods related to classes and reflection. Used
+ * internally by the framework.
  * 
  * @author alex@coliper.org
  */
@@ -154,7 +155,23 @@ public class ReflectionUtil {
         }
     }
 
-    // TODO !!!!
+    /**
+     * Looks up an interface method in a type safe way, by calling it on a
+     * recording proxy, for example
+     * {@code lookupInterfaceMethod(Freezable.class, f -> f.freeze())}.
+     *
+     * @param <T>
+     *            the interface type
+     * @param interfaceType
+     *            the interface declaring the method
+     * @param methodSpecifier
+     *            calls the method to look up on the given proxy; parameters
+     *            passed to the method do not matter
+     * @return the last method called by {@code methodSpecifier}
+     * @throws IllegalArgumentException
+     *             if {@code interfaceType} is no interface or if
+     *             {@code methodSpecifier} calls no method
+     */
     public static <T> Method lookupInterfaceMethod(Class<T> interfaceType,
             Consumer<T> methodSpecifier) {
         requireNonNull(interfaceType, "interfaceType");
@@ -169,7 +186,21 @@ public class ReflectionUtil {
         return method;
     }
 
-    // TODO !!!!
+    /**
+     * Same as {@link #lookupInterfaceMethod(Class, Consumer)} for methods
+     * declaring checked exceptions.
+     *
+     * @param <T>
+     *            the interface type
+     * @param interfaceType
+     *            the interface declaring the method
+     * @param methodSpecifier
+     *            calls the method to look up on the given proxy
+     * @return the last method called by {@code methodSpecifier}
+     * @throws IllegalArgumentException
+     *             if {@code interfaceType} is no interface or if
+     *             {@code methodSpecifier} calls no method
+     */
     public static <T> Method lookupFailableInterfaceMethod(Class<T> interfaceType,
             final FailableConsumer<T, ? extends Throwable> methodSpecifier) {
         requireNonNull(interfaceType, "interfaceType");
@@ -186,7 +217,7 @@ public class ReflectionUtil {
     }
 
     /**
-     * Returnes the default value for a given primitive type, basically all
+     * Returns the default value for a given primitive type, basically all
      * flavours of zero for the number types and <code>false</code> for
      * <code>boolean.class</code>.
      * 

@@ -19,42 +19,51 @@ import org.coliper.ibean.IBeanFieldMetaInfo;
 import org.coliper.ibean.beanstyle.ClassicBeanStyle;
 import org.coliper.ibean.beanstyle.ClassicBeanStyleWithOptionalSupport;
 import org.coliper.ibean.beanstyle.ModernBeanStyle;
-import org.coliper.ibean.proxy.ProxyIBeanFactory;
-import org.coliper.ibean.proxy.ProxyIBeanFactory.Builder;
 
 import com.palantir.javapoet.CodeBlock;
 
 /**
- * {@code BeanStyleHandler}s are used by the {@link ProxyIBeanFactory} to deal
- * with {@link BeanStyle}s that differ from the classic bean style in their
- * runtime behavior.
+ * Generates the bean style specific code of getters and setters for
+ * {@link CodegenIBeanFactory}. It is the counterpart of
+ * {@link org.coliper.ibean.proxy.BeanStyleHandler}, which does the same for
+ * {@link org.coliper.ibean.proxy.ProxyIBeanFactory}.
  * <p>
- * {@code BeanStyleHandlers}s are necessary in two cases:
+ * A custom generator is necessary for a custom {@link BeanStyle} if
  * <ul>
- * <li>Setter methods of a bean style do not return {@code void}.</li>
- * <li>Getter methods of a bean style return a type that does not match to the
- * type of the corresponding field.</li>
+ * <li>its setters do not return {@code void} or</li>
+ * <li>its getters return a type other than the field type.</li>
  * </ul>
+ * Otherwise {@link #CLASSIC} can be used. Style and generator are set with
+ * {@link CodegenIBeanFactory.Builder#withBeanStyleCustom(BeanStyle, BeanStyleSpecificCodeGenerator)}.
  * <p>
- * If you want to provide your own bean style and at least one of the two
- * conditions above match to your custom bean style then you need to also
- * provide a {@code BeanStyleHandler}. Style and its matching handler are
- * configured when assembling a {@link ProxyIBeanFactory} using method
- * {@link Builder#withBeanStyle(BeanStyle, BeanStyleSpecificCodeGenerator)}.
- * 
+ * The generated code is created with <a href=
+ * "https://github.com/palantir/javapoet">JavaPoet</a>. In getters the field
+ * value is available in a local variable named
+ * {@value CommonCodeSnippets#TEMP_VALUE_VARIABLE_NAME}. For example a style
+ * whose setters return the bean would implement:
+ *
+ * <pre>
+ * <code>
+ * public CodeBlock createSetterEndBlock(IBeanFieldMetaInfo fieldMeta) {
+ *     return CodeBlock.builder().addStatement("return this").build();
+ * }
+ * </code>
+ * </pre>
+ *
  * @author alex@coliper.org
  */
 public interface BeanStyleSpecificCodeGenerator {
 
     /**
-     * <code>BeanStyleHandler</code> for {@link ClassicBeanStyle}.
+     * Generator for {@link ClassicBeanStyle}: getters return the field value,
+     * setters return nothing.
      */
     BeanStyleSpecificCodeGenerator CLASSIC = new BeanStyleSpecificCodeGenerator() {
     };
 
     /**
-     * <code>BeanStyleHandler</code> for
-     * {@link ClassicBeanStyleWithOptionalSupport}.
+     * Generator for {@link ClassicBeanStyleWithOptionalSupport}: getters
+     * returning {@code Optional} wrap the field value.
      */
     BeanStyleSpecificCodeGenerator CLASSIC_WITH_OPTIONAL_SUPPORT =
             new BeanStyleSpecificCodeGenerator() {
@@ -72,7 +81,8 @@ public interface BeanStyleSpecificCodeGenerator {
             };
 
     /**
-     * <code>BeanStyleHandler</code> for {@link ModernBeanStyle}.
+     * Generator for {@link ModernBeanStyle}: setters return the bean, getters
+     * returning {@code Optional} wrap the field value.
      */
     BeanStyleSpecificCodeGenerator MODERN = new BeanStyleSpecificCodeGenerator() {
 
@@ -93,10 +103,30 @@ public interface BeanStyleSpecificCodeGenerator {
 
     };
 
+    /**
+     * Creates the code at the end of a setter, after the field was set. For
+     * setters that do not return {@code void} it needs to contain the return
+     * statement.
+     *
+     * @param fieldMeta
+     *            the field the setter belongs to
+     * @return the code block; the default implementation returns an empty
+     *         block, which fits setters returning {@code void}
+     */
     default CodeBlock createSetterEndBlock(IBeanFieldMetaInfo fieldMeta) {
         return CodeBlock.builder().build();
     }
 
+    /**
+     * Creates the code at the end of a getter, which returns the field value
+     * from local variable {@value CommonCodeSnippets#TEMP_VALUE_VARIABLE_NAME}
+     * in the type of the getter.
+     *
+     * @param fieldMeta
+     *            the field the getter belongs to
+     * @return the code block; the default implementation returns the value
+     *         unchanged
+     */
     default CodeBlock createGetterEndBlock(IBeanFieldMetaInfo fieldMeta) {
         return CodeBlock.builder()
                 .addStatement("return $L", CommonCodeSnippets.TEMP_VALUE_VARIABLE_NAME).build();

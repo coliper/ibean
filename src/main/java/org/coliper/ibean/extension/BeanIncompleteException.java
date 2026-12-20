@@ -15,10 +15,9 @@
 package org.coliper.ibean.extension;
 
 /**
- * Thrown from beans that are extended with the {@link Completable} interface
- * when calling {@link Completable#assertComplete()} in case the bean still has
- * unset fields.
- * 
+ * Thrown by {@link Completable#assertComplete()} if a mandatory field of the
+ * bean is {@code null}.
+ *
  * @see Completable
  * @author alex@coliper.org
  */
@@ -26,6 +25,9 @@ public class BeanIncompleteException extends IllegalStateException {
 
     private static final long serialVersionUID = 1L;
 
+    /**
+     * Creates a new {@link BeanIncompleteException}.
+     */
     public BeanIncompleteException() {
         super("bean contains null values");
     }

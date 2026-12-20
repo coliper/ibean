@@ -17,76 +17,66 @@ package org.coliper.ibean.proxy;
 import org.coliper.ibean.IBeanFieldMetaInfo;
 
 /**
- * Interface provided to {@link ExtensionHandler}s to gain access to the field
- * values of their corresponding proxy bean. Only used in
- * {@link ExtensionHandler} context, for example in
- * {@link ExtensionHandler#handleExtendedInterfaceCall(IBeanContext, IBeanFieldAccess, Object, java.lang.reflect.Method, Object[])}
- * 
+ * Read and write access to the field values of a bean, provided to
+ * {@link ExtensionHandler}s, for example in
+ * {@link ExtensionHandler#handleExtendedInterfaceCall(IBeanContext, IBeanFieldAccess, Object, java.lang.reflect.Method, Object[])}.
+ * Accessing fields this way bypasses getters, setters and all handlers.
+ * <p>
+ * Values are neither converted nor type checked. They need to be of the field
+ * type, respectively of its wrapper type for primitive fields. A value of
+ * another type, for example an {@code Integer} for a {@code long} field, leads
+ * to a {@link ClassCastException} when the field is read by its getter.
+ *
  * @author alex@coliper.org
  */
 public interface IBeanFieldAccess {
 
     /**
-     * Changes the value of a field to the specified value.
-     * 
+     * Changes the value of a field.
+     *
      * @param fieldName
-     *            specifies the field to change; must match to an existing field
-     *            name
+     *            the name of an existing field
      * @param newValue
-     *            the new value of the field; may be <code>null</code>. The type
-     *            of the given value must match the field type; types that can
-     *            be converted by Java implicit type conversion are allowed as
-     *            well, for example <code>int</code> instead of
-     *            <code>long</code>.
+     *            the new value of the field, of the field type; may be
+     *            {@code null} unless the field type is primitive
      * @throws IllegalArgumentException
-     *             if the fieldName does not exist
-     * @throws ClassCastException
-     *             if the value type does not match the field type
+     *             if the field does not exist or if {@code null} is passed for
+     *             a primitive field
      */
     void setFieldValue(String fieldName, Object newValue);
 
     /**
-     * Retrieves the value of a bean field.
-     * 
+     * Retrieves the value of a field.
+     *
      * @param fieldName
-     *            specifies the field to retrieve; must be an existing field
-     *            name
-     * @return the value having expected field type. Prititive types are
-     *         converted to their object types. Value may be <code>null</code>.
+     *            the name of an existing field
+     * @return the field value, may be {@code null}. Values of primitive fields
+     *         are returned as their wrapper types.
      * @throws IllegalArgumentException
-     *             if the fieldName does not exist
+     *             if the field does not exist
      */
     Object getFieldValue(String fieldName);
 
     /**
-     * Changes the value of a field to the specified value.
-     * 
+     * Changes the value of a field.
+     *
      * @param fieldMeta
-     *            specifies the field to change; must match to the respective
-     *            bean type
+     *            the field, which must belong to the bean type
      * @param newValue
-     *            the new value of the field; may be <code>null</code>. The type
-     *            of the given value must match the field type; types that can
-     *            be converted by Java implicit type conversion are allowed as
-     *            well, for example <code>int</code> instead of
-     *            <code>long</code>.
+     *            the new value of the field, of the field type; may be
+     *            {@code null} unless the field type is primitive
      * @throws IllegalArgumentException
-     *             if <code>fieldMeta</code> does not belong to the bean class
-     * @throws ClassCastException
-     *             if the value type does not match the field type
+     *             if {@code null} is passed for a primitive field
      */
     void setFieldValue(IBeanFieldMetaInfo fieldMeta, Object newValue);
 
     /**
-     * Retrieves the value of a bean field.
-     * 
+     * Retrieves the value of a field.
+     *
      * @param fieldMeta
-     *            specifies the field to retrieve; must match to the respective
-     *            bean type
-     * @return the value having expected field type. Prititive types are
-     *         converted to their object types. Value may be <code>null</code>.
-     * @throws IllegalArgumentException
-     *             if the fieldName does not exist
+     *            the field, which must belong to the bean type
+     * @return the field value, may be {@code null}. Values of primitive fields
+     *         are returned as their wrapper types.
      */
     Object getFieldValue(IBeanFieldMetaInfo fieldMeta);
 

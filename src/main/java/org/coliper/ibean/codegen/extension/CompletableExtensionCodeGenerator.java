@@ -10,13 +10,12 @@ import org.coliper.ibean.codegen.ExtensionCodeGenerator;
 import org.coliper.ibean.codegen.JavaPoetUtil;
 import org.coliper.ibean.extension.BeanIncompleteException;
 import org.coliper.ibean.extension.Completable;
-import org.coliper.ibean.proxy.ExtensionHandler;
 import org.coliper.ibean.util.ReflectionUtil;
 
 import com.palantir.javapoet.MethodSpec;
 
 /**
- * {@link ExtensionHandler} implementation for bean extension interface
+ * {@link ExtensionCodeGenerator} for the bean extension interface
  * {@link Completable}.
  *
  * @author alex@coliper.org

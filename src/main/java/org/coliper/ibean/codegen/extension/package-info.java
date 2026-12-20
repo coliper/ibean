@@ -13,16 +13,16 @@
  */
 
 /**
- * IBean internal package that contains all
- * {@link org.coliper.ibean.proxy.ProxyIBeanFactory} related
- * {@link org.coliper.ibean.proxy.ExtensionHandler}s for the predefined
- * extension interfaces. Bean extension interfaces that are predefined in the
- * IBean framework can be found in package {@link org.coliper.ibean.extension}.
- * To enable all these interfaces with the proxy implementation of IBean (see
- * {@link org.coliper.ibean.proxy} an
- * {@link org.coliper.ibean.proxy.ExtensionHandler} is required for each
- * interface. This package contains all these handlers.
- * 
+ * Contains the {@link org.coliper.ibean.codegen.ExtensionCodeGenerator}s that
+ * implement the built-in extension interfaces of package
+ * {@link org.coliper.ibean.extension} for
+ * {@link org.coliper.ibean.codegen.CodegenIBeanFactory}. They are enabled with
+ * {@link org.coliper.ibean.codegen.CodegenIBeanFactory.Builder#withDefaultInterfaceSupport()}
+ * or
+ * {@link org.coliper.ibean.codegen.CodegenIBeanFactory.Builder#withBuiltInInterfaceSupport(Class)}.
+ * <p>
+ * Used internally by the framework.
+ *
  * @author alex@coliper.org
  */
 package org.coliper.ibean.codegen.extension;

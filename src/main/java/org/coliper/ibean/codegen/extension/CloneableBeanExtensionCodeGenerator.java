@@ -25,7 +25,6 @@ import org.coliper.ibean.codegen.CommonCodeSnippets;
 import org.coliper.ibean.codegen.ExtensionCodeGenerator;
 import org.coliper.ibean.codegen.JavaPoetUtil;
 import org.coliper.ibean.extension.CloneableBean;
-import org.coliper.ibean.proxy.ExtensionHandler;
 import org.coliper.ibean.util.CycleGuard;
 import org.coliper.ibean.util.DeepCloner;
 import org.coliper.ibean.util.ReflectionUtil;
@@ -33,7 +32,7 @@ import org.coliper.ibean.util.ReflectionUtil;
 import com.palantir.javapoet.MethodSpec;
 
 /**
- * {@link ExtensionHandler} implementation for bean extension interface
+ * {@link ExtensionCodeGenerator} for the bean extension interface
  * {@link CloneableBean}.
  * 
  * @author alex@coliper.org

@@ -24,23 +24,23 @@ package org.coliper.ibean.extension;
 public interface ModificationAwareExt extends ModificationAware {
 
     /**
-     * Gives the names of all bean fields that have been modified since creation
-     * or respectively since the last call of {@link #resetModified()}.
-     * 
-     * @return a string array containing the names of the modified fields. If no
-     *         fields have been modified an empty array will be returned. The
-     *         names of the fields are deducible from the getter and setter
-     *         names depending on the bean style.<br>
-     *         The order of field names returned is random and not be reliable!
+     * Gives the names of all fields whose setter has been called since
+     * creation or the last call of {@link #resetModified()}.
+     *
+     * @return the names of the modified fields, an empty array if no field
+     *         was modified. Field names are derived from getter and setter
+     *         names according to the bean style, for example "name" for
+     *         {@code setName()}. The order of the names is not defined.
      */
     String[] getModifiedFieldNames();
 
     /**
-     * Checks if every field has been set since creation or
-     * {@link #resetModified()}. Can for example be used as a runtime check if
-     * an initialization has been complete.
-     * 
-     * @return <code>true</code> if each setter had been called
+     * Checks if the setter of every field has been called since creation or
+     * the last call of {@link #resetModified()}. Can for example be used to
+     * check if an initialization is complete. To check field values instead
+     * of setter calls use {@link Completable}.
+     *
+     * @return {@code true} if every setter has been called
      */
     boolean allFieldsModified();
 }

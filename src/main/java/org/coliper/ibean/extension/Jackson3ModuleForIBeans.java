@@ -28,41 +28,39 @@ import tools.jackson.databind.ValueDeserializer;
 import tools.jackson.databind.deser.Deserializers;
 
 /**
- * Jackson 3 {@link JacksonModule} for IBean support. Needs to be registered in
- * a Jackson 3 {@link ObjectMapper} to enable JSON serialization and
- * deserialization of IBeans. Three prerequisites need to be fulfilled so that
- * an IBean can be converted to and from JSON with Jackson 3:
+ * Jackson 3 {@link JacksonModule} that enables the conversion of beans from
+ * and to JSON. Prerequisites:
  * <ul>
  * <li>Jackson 3 ({@code tools.jackson.core:jackson-databind}, version 3.0 or
- * higher) must be found on the classpath.</li>
- * <li>The IBean must implement extension interface
- * {@link Jackson3Support}.</li>
- * <li>The {@code ObjectMapper} used for conversion needs to have
- * {@link Jackson3ModuleForIBeans} added to its configuration.</li>
- * </ul>
- * <p>
- * As Jackson 3 mappers are immutable, the module is added when building the
- * mapper:
+ * higher) must be on the classpath.</li>
+ * <li>The bean interface must extend {@link Jackson3Support}.</li>
+ * <li>The {@link ObjectMapper} needs to have this module registered. As Jackson
+ * 3 mappers are immutable, this is done when building the mapper:
  *
  * <pre>
  * <code>
- *     IBeanFactory factory = ...;
- *     // Interface BeanType needs to extend Jackson3Support
- *     BeanType someBean = factory.create(BeanType.class);
- *     ...
+ * JsonMapper mapper = JsonMapper.builder()
+ *         .addModule(new Jackson3ModuleForIBeans())
+ *         .build();
  *
- *     // Configure Jackson JsonMapper
- *     JsonMapper mapper = JsonMapper.builder()
- *             .addModule(new Jackson3ModuleForIBeans(factory))
- *             .build();
+ * String json = mapper.writeValueAsString(person);
+ * Person copy = mapper.readValue(json, Person.class);
+ * </code>
+ * </pre></li>
+ * </ul>
+ * In Spring Boot 4 the module is added to the {@code JsonMapper} of Spring Boot
+ * with a {@code JsonMapperBuilderCustomizer}:
  *
- *     // Serialize to JSON and back
- *     String json = mapper.writeValueAsString(someBean);
- *     BeanType deserializedBean = mapper.readValue(json, BeanType.class);
+ * <pre>
+ * <code>
+ * &#64;Bean
+ * public JsonMapperBuilderCustomizer ibeanJacksonCustomizer() {
+ *     return builder -&gt; builder.addModule(new Jackson3ModuleForIBeans());
+ * }
  * </code>
  * </pre>
  *
- * This is the Jackson 3 counterpart of {@link Jackson2ModuleForIBeans}.
+ * For Jackson 2 use {@link Jackson2ModuleForIBeans}.
  *
  * @author alex@coliper.org
  */
@@ -96,23 +94,20 @@ public class Jackson3ModuleForIBeans extends JacksonModule {
     private final IBeanFactory iBeanFactory;
 
     /**
-     * Creates a {@code Jackson3ModuleForIBeans} without having a
-     * {@link IBeanFactory} provided. In this case the deserializer will use the
-     * default factory in {@link IBean} when creating new IBeans.
+     * Creates a module that creates beans during deserialization with
+     * {@link IBean#newOf(Class)}.
      */
     public Jackson3ModuleForIBeans() {
         this(null);
     }
 
     /**
-     * Creates a {@code Jackson3ModuleForIBeans} for a given
-     * {@link IBeanFactory}. In this case the JSON deserializer will use the
-     * provided factory when creating new IBeans.
+     * Creates a module that creates beans during deserialization with the
+     * given factory.
      *
      * @param iBeanFactory
-     *            the factory used by the deserializer; if {@code null} the
-     *            deserializer will use the default factory in {@link IBean} for
-     *            IBean creation.
+     *            the factory used for creating beans; if {@code null}
+     *            {@link IBean#newOf(Class)} is used
      */
     public Jackson3ModuleForIBeans(IBeanFactory iBeanFactory) {
         this.iBeanFactory = iBeanFactory;

@@ -29,37 +29,37 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.deser.Deserializers;
 
 /**
- * Jackson2 configuration {@link Module} for IBean support. Needs to be
- * configured in a Jackson2 {@link ObjectMapper}s to enable JSON serialization
- * and deserialization of IBeans. Three prerequisites need to be fulfilled so
- * that an IBean can be converted to and from JSON with Jackson2:
+ * Jackson 2 {@link Module} that enables the conversion of beans from and to
+ * JSON. Prerequisites:
  * <ul>
- * <li>Jackson2 version 2.6 or higher must be found on the classpath.</li>
- * <li>IBean must implement extension interface {@link Jackson2Support}.</li>
- * <li>ObjectMapper used for convertion needs to have
- * {@link Jackson2ModuleForIBeans} added to its configuration.</li>
- * </ul>
- * <p>
- * Following code snippets show an example usage:<br>
- * 
+ * <li>Jackson 2 ({@code com.fasterxml.jackson.core:jackson-databind}, version
+ * 2.10 or higher) must be on the classpath.</li>
+ * <li>The bean interface must extend {@link Jackson2Support}.</li>
+ * <li>The {@link ObjectMapper} needs to have this module registered:
+ *
  * <pre>
  * <code>
- *     IBeanFactory factory = ...;
- *     // Interface BeanType needs to extend Jackson2Support
- *     BeanType someBean = factory.create(BeanType.class);
- *     ...
- *     
- *     // Configure Jackson ObjectMapper
- *     ObjectMapper mapper = new ObjectMapper();
- *     mapper.registerModule(new Jackson2ModuleForIBeans(factory));
- *     
- *     // Serialize to JSON and back
- *     String json = mapper.writeValueAsString(someBean);
- *     BeanType deserializedBean = mapper.readValue(json, BeanType.class);
+ * ObjectMapper mapper = new ObjectMapper();
+ * mapper.registerModule(new Jackson2ModuleForIBeans());
+ *
+ * String json = mapper.writeValueAsString(person);
+ * Person copy = mapper.readValue(json, Person.class);
+ * </code>
+ * </pre></li>
+ * </ul>
+ * In Spring Boot 2 and 3 it is sufficient to declare the module as a bean,
+ * Spring Boot then registers it in its {@code ObjectMapper}:
+ *
+ * <pre>
+ * <code>
+ * &#64;Bean
+ * public Module ibeanModule() {
+ *     return new Jackson2ModuleForIBeans();
+ * }
  * </code>
  * </pre>
  *
- * For Jackson 3 use {@link Jackson3ModuleForIBeans} instead.
+ * For Jackson 3 use {@link Jackson3ModuleForIBeans}.
  *
  * @author alex@coliper.org
  */
@@ -91,23 +91,20 @@ public class Jackson2ModuleForIBeans extends Module {
     private final IBeanFactory iBeanFactory;
 
     /**
-     * Creates a {@code Jackson2ModuleForIBeans} without having a
-     * {@link IBeanFactory} provided. In this case the deserializer will use
-     * default factory in {@link IBean} when creating new IBeans.
+     * Creates a module that creates beans during deserialization with
+     * {@link IBean#newOf(Class)}.
      */
     public Jackson2ModuleForIBeans() {
         this(null);
     }
 
     /**
-     * Creates a {@code Jackson2ModuleForIBeans} for a given
-     * {@link IBeanFactory}. In this case the JSON deserializer will use the
-     * provides factory in {@link IBean} when creating new IBeans.
-     * 
+     * Creates a module that creates beans during deserialization with the
+     * given factory.
+     *
      * @param iBeanFactory
-     *            the factory used by the deserializer; if <code>null</code> the
-     *            deserializer will use the default factory in {@link IBean} for
-     *            IBean creation.
+     *            the factory used for creating beans; if {@code null}
+     *            {@link IBean#newOf(Class)} is used
      */
     public Jackson2ModuleForIBeans(IBeanFactory iBeanFactory) {
         this.iBeanFactory = iBeanFactory;

@@ -21,19 +21,15 @@ import tools.jackson.databind.JacksonSerializable;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * Extension interface that makes IBeans serializable and deserializable with
- * Jackson 3. If an IBean interface extends {@code Jackson3Support} you are able
- * to convert any IBean instance from and to JSON. For this to work you need
- * another two prerequisites:
+ * Extension interface that makes beans convertible to and from JSON with
+ * Jackson 3. Besides extending this interface
  * <ul>
  * <li>Jackson 3 ({@code tools.jackson.core:jackson-databind}, version 3.0 or
- * higher) needs to be in the classpath. <em>IBean</em> does not add it to your
+ * higher) needs to be on the classpath. <em>IBean</em> does not add it to your
  * project, it is an optional dependency.</li>
- * <li>{@link Jackson3ModuleForIBeans} needs to be registered in the used
- * Jackson {@link ObjectMapper}. See {@link Jackson3ModuleForIBeans} for
- * details.</li>
+ * <li>{@link Jackson3ModuleForIBeans} needs to be registered in the Jackson
+ * {@link ObjectMapper}.</li>
  * </ul>
- * <p>
  * Example:
  *
  * <pre>
@@ -50,9 +46,25 @@ import tools.jackson.databind.ObjectMapper;
  * Person copy = mapper.readValue(json, Person.class);
  * </code>
  * </pre>
- * <p>
- * {@code Jackson3Support} works like {@link Jackson2Support} for Jackson 2. A
- * bean can extend both interfaces if it is used with both Jackson versions.
+ * All properties are written, also those with value {@code null}. Reading JSON
+ * with a property that the bean does not have fails. Bean interfaces can also
+ * be used as polymorphic types with {@code @JsonTypeInfo} and
+ * {@code @JsonSubTypes}, the type id is derived from the bean interface:
+ *
+ * <pre>
+ * <code>
+ * &#64;JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "&#64;type")
+ * &#64;JsonSubTypes({ &#64;JsonSubTypes.Type(value = Cat.class, name = "cat"),
+ *                 &#64;JsonSubTypes.Type(value = Dog.class, name = "dog") })
+ * public interface Animal extends Jackson3Support {
+ * }
+ *
+ * mapper.writerFor(Animal.class).writeValueAsString(cat);   // {"&#64;type":"cat","name":"Tom"}
+ * </code>
+ * </pre>
+ *
+ * For Jackson 2 use {@link Jackson2Support}. A bean can extend both interfaces
+ * if it is used with both Jackson versions.
  *
  * @see Jackson3ModuleForIBeans
  * @see ObjectMapper

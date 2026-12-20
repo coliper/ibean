@@ -26,36 +26,33 @@ import org.coliper.ibean.beanstyle.ModernBeanStyle;
 import org.coliper.ibean.proxy.ProxyIBeanFactory.Builder;
 
 /**
- * {@code BeanStyleHandler}s are used by the {@link ProxyIBeanFactory} to deal
- * with {@link BeanStyle}s that differ from the classic bean style in their
- * runtime behavior.
+ * Implements the runtime behavior of a {@link BeanStyle} in beans created by
+ * {@link ProxyIBeanFactory}. It is the counterpart of
+ * {@link org.coliper.ibean.codegen.BeanStyleSpecificCodeGenerator}, which does
+ * the same for {@link org.coliper.ibean.codegen.CodegenIBeanFactory}.
  * <p>
- * {@code BeanStyleHandlers}s are necessary in two cases:
+ * A custom handler is necessary for a custom {@link BeanStyle} if
  * <ul>
- * <li>Setter methods of a bean style do not return {@code void}.</li>
- * <li>Getter methods of a bean style return a type that does not match to the
- * type of the corresponding field.</li>
+ * <li>its setters do not return {@code void} or</li>
+ * <li>its getters return a type other than the field type.</li>
  * </ul>
- * <p>
- * If you want to provide your own bean style and at least one of the two
- * conditions above match to your custom bean style then you need to also
- * provide a {@code BeanStyleHandler}. Style and its matching handler are
- * configured when assembling a {@link ProxyIBeanFactory} using method
- * {@link Builder#withBeanStyle(BeanStyle, BeanStyleHandler)}.
- * 
+ * Otherwise {@link #DEFAULT_HANDLER} can be used. Style and handler are set
+ * with {@link Builder#withBeanStyle(BeanStyle, BeanStyleHandler)}.
+ *
  * @author alex@coliper.org
  */
 public interface BeanStyleHandler {
 
     /**
-     * <code>BeanStyleHandler</code> for {@link ClassicBeanStyle}.
+     * Handler for {@link ClassicBeanStyle} and other styles whose getters
+     * return the field type and whose setters return {@code void}.
      */
     BeanStyleHandler DEFAULT_HANDLER = new BeanStyleHandler() {
     };
 
     /**
-     * <code>BeanStyleHandler</code> for
-     * {@link ClassicBeanStyleWithOptionalSupport}.
+     * Handler for {@link ClassicBeanStyleWithOptionalSupport}: getters
+     * returning {@code Optional} wrap the field value.
      */
     BeanStyleHandler CLASSIC_WITH_OPTIONAL_SUPPORT_HANDLER = new BeanStyleHandler() {
 
@@ -70,7 +67,8 @@ public interface BeanStyleHandler {
     };
 
     /**
-     * <code>BeanStyleHandler</code> for {@link ModernBeanStyle}.
+     * Handler for {@link ModernBeanStyle}: setters return the bean, getters
+     * returning {@code Optional} wrap the field value.
      */
     BeanStyleHandler MODERN_HANDLER = new BeanStyleHandler() {
 
@@ -91,20 +89,17 @@ public interface BeanStyleHandler {
     };
 
     /**
-     * This method is called during runtime of a bean, more precisely, always
-     * when setters of a bean are called to assemble the return value of the
-     * setter method.<br>
-     * This method is only called for bean styles that allow setter methods that
-     * do not return {@code void}. Therefore this method only needs to be
-     * implemented for those type of bean styles. This default implementation
-     * throws {@code IllegalStateException}.
+     * Creates the return value of a setter call. Only called for setters that
+     * do not return {@code void}, so it only needs to be implemented for bean
+     * styles with such setters. This default implementation throws an
+     * {@code IllegalStateException}.
      * <p>
-     * See {@link ModernBeanStyle} for a concrete implementation of this method.
-     * 
+     * See {@link #MODERN_HANDLER} for an implementation that returns the bean.
+     *
      * @param instance
-     *            the IBean instance
+     *            the bean
      * @param setterMethod
-     *            the setter method in whose return value should be created
+     *            the called setter
      * @param newValue
      *            the new value of the field, given as a parameter to the setter
      * @return the value that will then be returned from the setter
@@ -116,16 +111,14 @@ public interface BeanStyleHandler {
     }
 
     /**
-     * This method is called during runtime of a bean, more precisely, always
-     * when getters of a bean are called to adjust the type of the return value
-     * of the getter method.<br>
-     * This method is only called for bean styles that allow getter methods that
-     * do not match to the type of the field. Therefore this method only needs
-     * to be implemented for those type of bean styles. This default
-     * implementation throws {@code IllegalStateException}.
+     * Converts the field value into the return type of a getter. Only called
+     * for getters whose return type differs from the field type, so it only
+     * needs to be implemented for bean styles with such getters. This default
+     * implementation throws an {@code IllegalStateException}.
      * <p>
-     * See {@link ModernBeanStyle} for a concrete implementation of this method.
-     * 
+     * See {@link #MODERN_HANDLER} for an implementation that wraps the value
+     * into an {@code Optional}.
+     *
      * @param expectedReturnType
      *            the type the field value needs to be converted to
      * @param returnValueWithWrongType

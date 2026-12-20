@@ -19,103 +19,83 @@ import org.coliper.ibean.proxy.ProxyIBeanFactory;
 
 //@formatter:off 
 /**
- * Creates <em>IBean</em> instances for given bean interfaces. <br>
- * For example:<br>
- * 
+ * Creates bean instances for bean interfaces:
+ *
  * <pre>
  * <code>
- *     IBeanFactory factory = ...;
- *     SomeBeanType bean = factory.create(SomeBeanType.class);
+ *     IBeanFactory factory = CodegenIBeanFactory.builder().withDefaultInterfaceSupport().build();
+ *     Person person = factory.create(Person.class);
  * </code>
  * </pre>
- * 
- * {@code IBeanFactory}s are the heart and the core of the <em>IBean</em>
- * framework. They are responsible for creating instances for provided IBean
- * compliant interfaces with their desired behavior. IBean interfaces consist of
- * setter and getter methods and super-interfaces.<br>
- * Following code shows an example of a bean interface:<br>
- * 
- * <pre>
- * <code>
- *     public interface Person {
- *         
- *         void setFirstname(String s);
- *         String getFirstname();
- *         
- *         void setDateOfBirth(Date d);
- *         Date getDateOfBirth();
- *         
- *     }
- * </code>
- * </pre>
- * 
- * <br>
- * An {@code IBeanFactory} of course cannot create a bean instance from every kind of interface.
- * An interface that can be handled by a factory needs to follow these criteria:<ul>
- * <li>Every method declared in the interface must either be<ul>
- *         <li>a getter or setter method,</li>
- *         <li>a default method (interface method with a given default implementation) or</li>
- *         <li>a method belonging to an extension interface.</li>
- *     </ul>
- * </li>
- * <li>Always a tuple of a setter and a getter method virtually defines an interface field.
- *     (<em>firstname</em> and <em>dateOfBirth</em> would be the fields of the example above.)
- *     That means for each setter a getter must exist as well and vice versa.</li>
- * <li>An {@code IBeanFactory} always looks on the complete list of methods including those
- *     from super interfaces. The factory does not care in which hierarchy level a method is 
- *     declared. That means for example that you can declare getter and setter methods in 
- *     different parent or sub interfaces as long as they are complete in the final interface
- *     that is provided to the {@link #create(Class)} method.</li>
- * <li>Default methods are ignored by the {@code IBeanFactory}. You must therefore not have 
- *     default implementations for getter or setter methods.</li>
- * <li>Whether an interface method is a getter or setter method and whether a method pair builds 
- *     up a valid setter-getter combination is defined by the so called
- *     bean style. All built in bean styles for example require a consistent type to be used 
- *     in both methods to unambiguously define the field type. If a setter for example has
- *     a primitive {@code boolean} parameter, the getter should return the same type, not even
- *     {@code Boolean} would be accepted instead. See {@link BeanStyle} for more information.</li>
- * <li>A method can also belong to a so called extension interface. Extension interfaces
- *     are a group of interfaces that are well known by the {@code IBeanFactory}. 
- *     These interfaces are declared as super interfaces of the bean interface and 
- *     add certain functionality to the beans. The {@code IBeanFactory} simply ignores all
- *     methods from these extension super interfaces. 
- *     See <a href="{@docRoot}/org/coliper/ibean/extension/package-summary.html"><code>org.coliper.ibean.extension</code> package</a> for more
- *     details about extension interfaces.</li>
- * </ul> 
- * If you try to create a bean instance from an interface that does not follow these set
- * of conditions a {@link InvalidIBeanTypeException} will be thrown.
- * <p>
- * See <a href="{@docRoot}/org/coliper/ibean/package-summary.html"> IBean
- * tutorial</a> for a more holistic view on <em>IBean</em>.
- * <p>
- * There are two {@code IBeanFactory} implementations:
+ *
+ * Usually the factory behind {@link IBean#newOf(Class)} is used, but factories
+ * can also be used directly, for example to inject them with a dependency
+ * injection framework. There are two implementations:
  * {@link CodegenIBeanFactory}, which compiles bean implementations at runtime and
  * is used by default, and {@link ProxyIBeanFactory}, which is based on Java
  * dynamic proxies and serves as a fallback where runtime compilation is not
- * possible.
- * 
+ * possible. Both are thread safe.
+ *
+ * <h2>Valid bean interfaces</h2>
+ *
+ * A factory can create beans of an interface that follows these rules:
+ * <ul>
+ * <li>Every abstract method is either a getter, a setter or a method of an
+ *     extension interface that is supported by the factory. Default and static
+ *     methods are ignored, so they can be used for additional logic, but they
+ *     can not implement getters or setters.</li>
+ * <li>A getter and a setter for the same name define a property. For each
+ *     setter a getter must exist and vice versa. In this example
+ *     {@code firstName} and {@code dateOfBirth} are the properties:
+ * <pre>
+ * <code>
+ *     public interface Person {
+ *         String getFirstName();
+ *         void setFirstName(String s);
+ *
+ *         LocalDate getDateOfBirth();
+ *         void setDateOfBirth(LocalDate d);
+ *     }
+ * </code>
+ * </pre></li>
+ * <li>All methods of all super interfaces count, regardless of the level on
+ *     which they are declared. So getters and setters can be declared in
+ *     different interfaces, as long as the interface passed to
+ *     {@link #create(Class)} contains complete pairs.</li>
+ * <li>Which methods are getters and setters and which types they must have is
+ *     defined by the {@link BeanStyle} of the factory. All built-in bean styles
+ *     require getter and setter of a property to use exactly the same type: a
+ *     {@code boolean} getter does not match a {@code Boolean} setter.</li>
+ * <li>Methods of extension interfaces, like {@code freeze()} of
+ *     {@link org.coliper.ibean.extension.Freezable}, are not treated as getters
+ *     or setters. The factory implements them, but only for the extension
+ *     interfaces that are enabled in the factory. See package
+ *     {@link org.coliper.ibean.extension} for the built-in extension
+ *     interfaces.</li>
+ * </ul>
+ * If an interface violates these rules {@link #create(Class)} throws an
+ * {@link InvalidIBeanTypeException}.
+ *
  * @author alex@coliper.org
  */
 //@formatter:on 
 public interface IBeanFactory {
 
     /**
-     * Creates a new instance of a given bean type.
-     * 
+     * Creates a new instance of a given bean interface.
+     *
      * @param beanType
-     *            a <em>IBean</em> that matches general <em>IBean</em> rules and
-     *            that complies to the specific requirements for this factory
-     *            like bean styles or supported extension interfaces
+     *            a bean interface that follows the rules described above,
+     *            using the bean style and only extension interfaces supported
+     *            by this factory
      * @param <T>
-     *            generic type {@code T} is the bean class provided with
-     *            parameter {@code beanType}
-     * @return an instance of the bean type, never <code>null</code>. The
-     *         returned beans will usually have default values set for all field
-     *         values, like <code>null</code> for objects or zero for number
-     *         primitives.
+     *            the bean interface type
+     * @return a new bean, never {@code null}, with all properties set to their
+     *         Java default values: {@code null} for objects, zero for numbers
+     *         and {@code false} for {@code boolean}
      * @throws InvalidIBeanTypeException
-     *             if the given {@code beanType} is not a valid <em>IBean</em>
-     *             interface for this factory
+     *             if {@code beanType} is not a valid bean interface for this
+     *             factory
      */
     <T> T create(Class<T> beanType) throws InvalidIBeanTypeException;
 

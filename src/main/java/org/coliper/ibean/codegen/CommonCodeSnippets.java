@@ -19,14 +19,28 @@ import org.coliper.ibean.IBeanTypeMetaInfo;
 import org.coliper.ibean.util.CycleGuard;
 
 /**
- * @author alex@coliper.org
+ * Names shared by the code generators. Used internally by the framework.
  *
+ * @author alex@coliper.org
  */
 public abstract class CommonCodeSnippets {
 
+    /**
+     * Name of the parameter of generated setters.
+     */
     public static final String SETTER_ARGUMENT_NAME = "newValue";
+    /**
+     * Name of the local variable holding the field value in generated getters
+     * and setters.
+     */
     public static final String TEMP_VALUE_VARIABLE_NAME = "value";
+    /**
+     * Name of the field holding the factory that created the bean.
+     */
     public static final String FACTORY_FIELD_NAME = "factory";
+    /**
+     * Prefix of fields added by {@link ExtensionCodeGenerator}s.
+     */
     public static final String EXTENSION_SPECIFIC_FIELD_NAME_PREFIX = "$_";
 
     /**

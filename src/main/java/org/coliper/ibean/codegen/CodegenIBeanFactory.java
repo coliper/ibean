@@ -72,7 +72,6 @@ import org.coliper.ibean.extension.ModificationAware;
 import org.coliper.ibean.extension.ModificationAwareExt;
 import org.coliper.ibean.extension.NullSafe;
 import org.coliper.ibean.extension.TempFreezable;
-import org.coliper.ibean.proxy.ExtensionSupport;
 import org.coliper.ibean.proxy.ProxyIBeanFactory;
 import org.coliper.ibean.util.OptionalDependencies;
 
@@ -99,13 +98,19 @@ import com.google.common.collect.ImmutableMap;
  * </code>
  * </pre>
  *
+ * A new factory supports no extension interfaces unless they are enabled with
+ * {@link Builder#withDefaultInterfaceSupport()} or
+ * {@link Builder#withBuiltInInterfaceSupport(Class)}. Custom extension
+ * interfaces are not supported yet, they need a {@link ProxyIBeanFactory}.
+ * <p>
  * The factory needs to compile classes at runtime. This works in any regular
  * JVM, with a JDK as well as with a JRE, but not for example in a GraalVM native
  * image. Use {@link #isRuntimeCompilationAvailable()} to check this, and
  * {@link ProxyIBeanFactory} as a fallback. The default factory in
  * {@link org.coliper.ibean.IBean} does this automatically.
  * <p>
- * Instances of this class are thread safe.
+ * Each factory compiles its own implementation classes, so a factory should be
+ * created once and then reused. Instances of this class are thread safe.
  *
  * @author alex@coliper.org
  */
@@ -113,6 +118,10 @@ public class CodegenIBeanFactory implements IBeanFactory {
 
     private static final Charset INTERNAL_CODE_CHARSET = Charsets.UTF_8;
 
+    /**
+     * Not used by the factory. Generated classes are placed in package
+     * {@code codegen}.
+     */
     public static final String DEFAULT_PACKAGE_NAME =
             CodegenIBeanFactory.class.getPackage().getName() + ".generated";
 
@@ -194,8 +203,19 @@ public class CodegenIBeanFactory implements IBeanFactory {
      * otherwise.
      */
     public static interface CompilationProbe {
+        /**
+         * Getter of the only property.
+         *
+         * @return the property value
+         */
         int getValue();
 
+        /**
+         * Setter of the only property.
+         *
+         * @param v
+         *            the new property value
+         */
         void setValue(int v);
     }
 
@@ -247,7 +267,7 @@ public class CodegenIBeanFactory implements IBeanFactory {
 
     /**
      * Creates a {@link Builder} for setting up a new {@link CodegenIBeanFactory}.
-     * See class description above for an usage example.
+     * See the class description for a usage example.
      * 
      * @return the {@link Builder}
      */
@@ -258,23 +278,24 @@ public class CodegenIBeanFactory implements IBeanFactory {
     //@formatter:off     
     /**
      * Used for creating new instances of {@link CodegenIBeanFactory}.
-     * {@code Builder}s are not created by constructor, they are exclusively
-     * created by calling {@link CodegenIBeanFactory#builder()}.
+     * {@code Builder}s are created with {@link CodegenIBeanFactory#builder()}.
      * <pre>
      * <code>
      * CodegenIBeanFactory factory = CodegenIBeanFactory.builder()
      *         .withBeanStyleModern()
-     *         .withToStringStyle(myToStringStyle)
+     *         .withToStringStyle(ToStringStyle.JSON_STYLE)
      *         .withDefaultInterfaceSupport()
      *         .build();
      * </code>
      * </pre>
+     * Without further settings a factory uses the classic bean style,
+     * {@link ToStringStyle#SHORT_PREFIX_STYLE}, keeps generated source code in
+     * memory only and supports no extension interfaces at all, not even the
+     * built-in ones like {@link NullSafe} or {@link Freezable}. They need to be
+     * enabled with {@link #withDefaultInterfaceSupport()} or
+     * {@link #withBuiltInInterfaceSupport(Class)}.
      * <p>
-     * Please note that a newly built {@code CodegenIBeanFactory} does not contain any
-     * extension interface support by default. Even the standard extension interfaces (like
-     * {@link NullSafe} or {@link Freezable}) are not supported out of the box, you need to
-     * use {@link Builder#withDefaultInterfaceSupport()} or
-     * {@link Builder#withBuiltInInterfaceSupport(Class)} when building the factory.
+     * For each setting the last call wins.
      */
     //@formatter:on     
     public static class Builder {
@@ -294,12 +315,10 @@ public class CodegenIBeanFactory implements IBeanFactory {
         }
 
         /**
-         * Determines the {@link ToStringStyle} to be used in the built factory.
-         * <p>
-         * As a factory uses only style this method should be called only once
-         * for each {@code Builder}. If called multiple times only the last call
-         * will take effect.
-         * 
+         * Sets the {@link ToStringStyle} that defines the format of
+         * {@code toString()}. The default is
+         * {@link ToStringStyle#SHORT_PREFIX_STYLE}.
+         *
          * @param toStringStyle
          *            either one of the predefined styles found in
          *            {@link ToStringStyle} or a custom {@link ToStringStyle}
@@ -312,24 +331,56 @@ public class CodegenIBeanFactory implements IBeanFactory {
             return this;
         }
 
+        /**
+         * Uses the classic JavaBeans style ({@link BeanStyle#CLASSIC}), which
+         * is the default.
+         *
+         * @return the {@code Builder} instance itself to enable chained calls
+         */
         public Builder withBeanStyleClassic() {
             this.beanStyle = BeanStyle.CLASSIC;
             this.beanStyleHandler = BeanStyleSpecificCodeGenerator.CLASSIC;
             return this;
         }
 
+        /**
+         * Uses the modern bean style ({@link BeanStyle#MODERN}) with getters
+         * and setters named like the property, chainable setters and
+         * {@code Optional} support in getters.
+         *
+         * @return the {@code Builder} instance itself to enable chained calls
+         */
         public Builder withBeanStyleModern() {
             this.beanStyle = BeanStyle.MODERN;
             this.beanStyleHandler = BeanStyleSpecificCodeGenerator.MODERN;
             return this;
         }
 
+        /**
+         * Uses the classic JavaBeans style with {@code Optional} support in
+         * getters ({@link BeanStyle#CLASSIC_WITH_OPTIONAL}).
+         *
+         * @return the {@code Builder} instance itself to enable chained calls
+         */
         public Builder withBeanStyleClassicWithOptional() {
             this.beanStyle = BeanStyle.CLASSIC_WITH_OPTIONAL;
             this.beanStyleHandler = BeanStyleSpecificCodeGenerator.CLASSIC_WITH_OPTIONAL_SUPPORT;
             return this;
         }
 
+        /**
+         * Uses a custom bean style. See {@link BeanStyle} for how to implement
+         * one.
+         *
+         * @param beanStyle
+         *            the custom bean style
+         * @param beanStyleHandler
+         *            generates the style specific parts of getters and setters,
+         *            for example the return statement of setters; use
+         *            {@link BeanStyleSpecificCodeGenerator#CLASSIC} if getters
+         *            return the field type and setters return {@code void}
+         * @return the {@code Builder} instance itself to enable chained calls
+         */
         public Builder withBeanStyleCustom(BeanStyle beanStyle,
                 BeanStyleSpecificCodeGenerator beanStyleHandler) {
             this.beanStyle = beanStyle;
@@ -337,78 +388,53 @@ public class CodegenIBeanFactory implements IBeanFactory {
             return this;
         }
 
+        /**
+         * Writes the generated source code of the bean implementations into a
+         * directory and keeps it there. This can help to understand the
+         * behavior of beans or to analyze problems. The files are placed in
+         * sub directory {@code codegen}, the package of the generated classes.
+         *
+         * @param sourceDirectory
+         *            the target directory
+         * @param sourceCharset
+         *            the encoding of the written files; UTF-8 if {@code null}
+         * @return the {@code Builder} instance itself to enable chained calls
+         * @see #withInMemorySourceCode()
+         */
         public Builder withPersistentSourceCode(File sourceDirectory, Charset sourceCharset) {
             this.sourceDirectory = sourceDirectory;
             this.sourceCharset = ObjectUtils.defaultIfNull(sourceCharset, Charsets.UTF_8);
             return this;
         }
 
+        /**
+         * Keeps the generated source code in memory only, as long as it is
+         * compiled. This is the default.
+         *
+         * @return the {@code Builder} instance itself to enable chained calls
+         * @see #withPersistentSourceCode(File, Charset)
+         */
         public Builder withInMemorySourceCode() {
             this.sourceDirectory = null;
             this.sourceCharset = null;
             return this;
         }
 
-        //@formatter:off     
-        /**
-         * Registers a handler for an extension interface that is supposed to be used in the 
-         * factory. This method needs to be called for each extension interface that is supposed
-         * to be supported by the factory. If you want to use the default handlers for the 
-         * built in extension interfaces use {@link #withDefaultInterfaceSupport()}
-         * as a shortcut.
-         * <p>
-         * With this method you can determine handler for custom extension interfaces or you
-         * can also provide your own handler for one of the built in extension interfaces.
-         * <p>
-         * Following sample code registers custom extension interface {@code ExtInterface} with 
-         * handler {@code ExtHandler}:
-         * <pre>
-         * ExtensionSupport extSupport = new ExtensionSupport(
-         *         ExtInterface.class, 
-         *         ExtHandler.class, 
-         *         true); //handler stateful
-         * ProxyIBeanFactory factory = ProxyIBeanFactory.builder()
-         *         .withDefaultInterfaceSupport()
-         *         .withInterfaceSupport(extSupport)
-         *         .build();
-         * </pre>  
-         * <p>
-         * Note: this method should be called only once for each extension support. Multiple calls
-         * will overwrite prior settings.
-         * 
-         * @param support an {@link ExtensionSupport} that bundles an extension interface with
-         * its handler. All built in handlers already provide an {@link ExtensionSupport}
-         * instance that can be used to register a built in extension interface with its 
-         * built in default handler, for example {@link NullSafeHandler#SUPPORT}.
-         * If handler or interface are custom a specific {@link ExtensionSupport} needs to be 
-         * provided.
-         * 
-         * @return the {@code Builder} instance itself to enable chained calls
-         * @see <a href="{@docRoot}/org/coliper/ibean/package-summary.html#package.description">
-         *      IBean overview</a> 
-         * @see ExtensionSupport
-         * @see ExtensionHandler ExtensionHandler (for how to implement custom handlers)
-         */
-        //@formatter:on     
         /*
+         * TODO support for custom extension interfaces, similar to
+         * ProxyIBeanFactory.Builder#withInterfaceSupport(ExtensionSupport):
+         *
          * public Builder withInterfaceSupport(ExtensionSupport support) {
          * checkNotNull(support, "support"); this.interfaceSupport.add(support);
          * return this; }
          */
 
         /**
-         * Convenience method that enables all built-in extension interfaces.
-         * Should be used instead of calling
-         * {@link #withBuiltInInterfaceSupport(Class)} several times.
-         * <p>
-         * Please note that a newly built {@code CodegenIBeanFactory} does not
-         * contain any extension interface support by default. Even the standard
-         * extension interfaces (like {@link NullSafe} or {@link Freezable}) are
-         * not supported out of the box, you need to use this method when
-         * building the factory.
-         * <p>
-         * This method should be called only once per factory creation.
-         * 
+         * Enables all built-in extension interfaces of package
+         * {@link org.coliper.ibean.extension}. {@code GsonSupport},
+         * {@code Jackson2Support} and {@code Jackson3Support} are only enabled
+         * if the respective JSON library is on the classpath.
+         *
          * @return the {@code Builder} instance itself to enable chained calls
          */
         public Builder withDefaultInterfaceSupport() {
@@ -455,13 +481,11 @@ public class CodegenIBeanFactory implements IBeanFactory {
         }
 
         /**
-         * Finally creates the specified {@link CodegenIBeanFactory}. Although it
-         * is meant that per builder instance this method is executed only once
-         * and as a final call, it is not prohibited that the factory is
-         * modified afterwards with further {@code withXXX} calls and several
-         * factories are created. Still this kind of use is discouraged and
-         * might be prohibited in future versions.
-         * 
+         * Creates the factory with the settings of this builder. A builder is
+         * meant to build one factory. Building several factories, also after
+         * further {@code withXXX} calls, works but is discouraged and might be
+         * prohibited in future versions.
+         *
          * @return the newly created factory
          */
         public CodegenIBeanFactory build() {
@@ -681,10 +705,25 @@ public class CodegenIBeanFactory implements IBeanFactory {
         return selected.values().toArray(new ExtensionCodeGenerator[selected.size()]);
     }
 
+    /**
+     * Provides the style used by {@code toString()} of the created beans.
+     *
+     * @return the {@link ToStringStyle} set with
+     *         {@link Builder#withToStringStyle(ToStringStyle)}
+     */
     public ToStringStyle toStringStyle() {
         return this.toStringStyle;
     }
 
+    /**
+     * Used by the generated {@code toString()} methods. Provides a variant of
+     * {@link #toStringStyle()} that prints the name of the bean interface
+     * instead of the name of the generated class.
+     *
+     * @param interfaceType
+     *            the bean interface
+     * @return the adapted style
+     */
     public ToStringStyle toStringStyleForInterface(Class<?> interfaceType) {
         return new ToStringStyleWrapper(this.toStringStyle, interfaceType);
     }

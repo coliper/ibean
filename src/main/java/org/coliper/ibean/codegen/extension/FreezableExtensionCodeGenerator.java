@@ -15,7 +15,6 @@ import org.coliper.ibean.codegen.JavaPoetUtil;
 import org.coliper.ibean.extension.BeanFrozenException;
 import org.coliper.ibean.extension.Freezable;
 import org.coliper.ibean.extension.TempFreezable;
-import org.coliper.ibean.proxy.ExtensionHandler;
 import org.coliper.ibean.util.ReflectionUtil;
 
 import com.palantir.javapoet.CodeBlock;
@@ -24,8 +23,8 @@ import com.palantir.javapoet.MethodSpec;
 import com.palantir.javapoet.TypeName;
 
 /**
- * {@link ExtensionHandler} implementation for bean extension interface
- * {@link Freezable}.
+ * {@link ExtensionCodeGenerator} for the bean extension interface
+ * {@link Freezable} and {@link org.coliper.ibean.extension.TempFreezable}.
  *
  * @author alex@coliper.org
  */

@@ -14,7 +14,6 @@ import org.coliper.ibean.codegen.ExtensionCodeGenerator;
 import org.coliper.ibean.codegen.JavaPoetUtil;
 import org.coliper.ibean.extension.Freezable;
 import org.coliper.ibean.extension.GsonSupport;
-import org.coliper.ibean.proxy.ExtensionHandler;
 import org.coliper.ibean.util.ReflectionUtil;
 
 import com.google.gson.JsonElement;
@@ -23,8 +22,8 @@ import com.palantir.javapoet.CodeBlock;
 import com.palantir.javapoet.MethodSpec;
 
 /**
- * {@link ExtensionHandler} implementation for bean extension interface
- * {@link Freezable}.
+ * {@link ExtensionCodeGenerator} for the bean extension interface
+ * {@link org.coliper.ibean.extension.GsonSupport}.
  *
  * @author alex@coliper.org
  */

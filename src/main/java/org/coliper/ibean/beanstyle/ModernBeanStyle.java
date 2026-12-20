@@ -24,47 +24,53 @@ import org.coliper.ibean.InvalidIBeanTypeException;
 import org.coliper.ibean.util.ReflectionUtil;
 
 /**
- * A {@link org.coliper.ibean.BeanStyle} implementation that has getters and
- * setters named equal to the property and that return "this" from setters to
- * allow setter chaining.
+ * Bean style with getters and setters named like the property and with
+ * setters returning the bean, so that setter calls can be chained. Available
+ * as {@link BeanStyle#MODERN}.
  * <p>
- * In many modern libraries you see a different way of defining setter and
- * getter methods taken from other programming languages like C++. This bean
- * style reflects the most common one.
- * <p>
- * For each property for a bean you basically have a getter and a setter that
- * are equally named to the property.
+ * For each property there is
  * <ul>
- * <li>The getter has no arguments and returns the property type.</li>
- * <li>The setter has one argument with property type and returns the <em>bean
- * class</em>. The returned object is always the bean itself. By this you can
- * chain setter calls easily.</li>
+ * <li>a getter without parameters, returning the property type or an
+ * {@code Optional} of it,</li>
+ * <li>a setter with one parameter of the property type, returning the bean
+ * interface or a super or sub interface of it. The setter always returns the
+ * bean itself.</li>
  * </ul>
- * For example a property with name "zipCode" and type String in a bean class
- * named Address would have following setter and getter: <code>
- * Adress zipCode(String c);
- * String zipCode();
- * </code>
- * <p>
- * This bean style also supports <code>Optional</code> as return type for every
- * getter. For example:<br>
- * <code>
- * public interface BeanInterface {
- *     BeanInterface setValue(String val);
- *     Optional&lt;String&gt; getValue();
- * }
- * </code> If the field value is <code>null</code> then an empty Optional
- * instance will be returned.
- * 
- * @author alex@coliper.org
+ * For example:
  *
+ * <pre>
+ * <code>
+ * public interface Address {
+ *     String zipCode();
+ *     Address zipCode(String zipCode);
+ *
+ *     Optional&lt;String&gt; city();
+ *     Address city(String city);
+ * }
+ *
+ * Address address = factory.create(Address.class).zipCode("12345").city("Springfield");
+ * </code>
+ * </pre>
+ *
+ * A getter returning {@code Optional} returns an empty {@code Optional} if the
+ * property value is {@code null}.
+ * <p>
+ * As every abstract method without parameters counts as a getter, a bean
+ * interface can not have other abstract methods. Use default methods for
+ * additional logic.
+ *
+ * @author alex@coliper.org
  */
 public class ModernBeanStyle extends BeanStyle {
 
+    /**
+     * The instance of this bean style, also available as
+     * {@link BeanStyle#MODERN}.
+     */
     public static final ModernBeanStyle INSTANCE = new ModernBeanStyle();
 
     /**
-     * 
+     * Only for subclasses, use {@link #INSTANCE} otherwise.
      */
     protected ModernBeanStyle() {
     }

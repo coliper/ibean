@@ -22,29 +22,31 @@ import org.coliper.ibean.proxy.IBeanContext;
 import org.coliper.ibean.proxy.IBeanFieldAccess;
 
 /**
- * /** Abstract base class for {@link ExtensionHandler} implementations that
- * need to maintain their own state. Concrete implementations can choose with of
- * the default implementations of
- * {@link #handleExtendedInterfaceCall(IBeanContext, IBeanFieldAccess, Object, Method, Object[])},
- * {@link #interceptGetterCall(IBeanContext, IBeanFieldMetaInfo, Object, Object)}
- * and
- * {@link #interceptSetterCall(IBeanContext, IBeanFieldMetaInfo, Object, Object)}
- * to override.
+ * Base class for {@link ExtensionHandler}s that store data per bean, like the
+ * modification flag of {@link org.coliper.ibean.extension.ModificationAware}.
+ * Each bean gets its own handler instance. Such handlers need to be registered
+ * with {@code handlerStateful} set to {@code true} in their
+ * {@link org.coliper.ibean.proxy.ExtensionSupport}.
  * <p>
- * For stateful handlers it is recommendable if the handler itself implements
- * the extension interface. This class' implementation of
+ * The easiest way to implement the methods of the extension interface is to
+ * let the handler implement the extension interface as well:
  * {@link #handleExtendedInterfaceCall(IBeanContext, IBeanFieldAccess, Object, Method, Object[])}
- * does simply forwards any extension interface call to the bean to associated
- * handler instance.
- * 
+ * forwards every call of an extension interface method on the bean to the
+ * same method of the handler. Getter and setter calls can be intercepted by
+ * overriding
+ * {@link #interceptGetterCall(IBeanContext, IBeanFieldMetaInfo, IBeanFieldAccess, Object, Object)}
+ * respectively
+ * {@link #interceptSetterCall(IBeanContext, IBeanFieldMetaInfo, Object, Object)}.
+ * See {@link FreezableHandler} for an example.
+ *
  * @author alex@coliper.org
  */
 public abstract class StatefulExtensionHandler implements ExtensionHandler {
 
     /**
-     * This default implementation re-calls the interface method onto the
-     * handler itself assuming the handler implements the extension interface as
-     * well.
+     * Calls the same method with the same parameters on the handler itself,
+     * which therefore needs to implement the extension interface. Override
+     * this method if the handler does not implement it.
      * 
      * @see ExtensionHandler#handleExtendedInterfaceCall(IBeanContext,
      *      IBeanFieldAccess, Object, Method, Object[])

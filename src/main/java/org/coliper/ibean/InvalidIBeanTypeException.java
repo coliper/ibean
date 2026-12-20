@@ -15,10 +15,12 @@
 package org.coliper.ibean;
 
 /**
- * Thrown when a class is provided to be used as an IBean type but the class
- * does not match the necessary criteria. For example if the class is not an
- * interface or it does not comply to the used {@link BeanStyle}.
- * 
+ * Thrown when a type is used as bean interface that does not follow the rules
+ * described in {@link IBeanFactory}. For example if the type is not an
+ * interface, if a setter has no matching getter or if a method does not comply
+ * with the {@link BeanStyle} of the factory. The message names the type and the
+ * reason.
+ *
  * @see IBeanMetaInfoParser#parse(Class, BeanStyle, java.util.List)
  * @see IBeanFactory#create(Class)
  * @author alex@coliper.org

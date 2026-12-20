@@ -13,8 +13,8 @@
  */
 
 /**
- * Contains variations of bean styles as subclasses of
+ * Contains the built-in bean styles, which are also available as constants in
  * {@link org.coliper.ibean.BeanStyle}. See {@link org.coliper.ibean.BeanStyle}
- * for more information about what a bean style is.
+ * for what a bean style is and how to implement a custom one.
  */
 package org.coliper.ibean.beanstyle;

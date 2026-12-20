@@ -22,38 +22,35 @@ import org.coliper.ibean.codegen.CodegenIBeanFactory;
 import org.coliper.ibean.proxy.ProxyIBeanFactory;
 
 /**
- * Used for creating new IBean instances.
- * <p>
- * Sample:<br>
- * 
+ * Entry point of the <em>IBean</em> framework for creating bean instances:
+ *
  * <pre>
  * <code>
- *     SomeBeanType bean = IBean.newOf(SomeBeanType.class);
+ *     Person person = IBean.newOf(Person.class);
  * </code>
  * </pre>
- * 
- * <br>
- * {@code SomeBeanType} needs to be a valid IBean interface type. See also
- * {@link IBeanFactory} for a explanation what interfaces build up a valid IBean
- * type. <br>
- * See <a href="{@docRoot}/org/coliper/ibean/package-summary.html">here</a> for
- * a more general overview over <em>IBean</em> framework and some sample usages
- * of class {@code IBean}.
+ *
+ * {@code Person} needs to be a valid bean interface, see {@link IBeanFactory}
+ * for the rules. See the <a href=
+ * "{@docRoot}/org/coliper/ibean/package-summary.html">package overview</a> for
+ * a general introduction.
  * <p>
- * In many cases {@code IBean} is the main - and sometimes even only - class
- * that needs to be used from the <em>IBean</em> framework. Basically
- * {@code IBean} is just a convenience class that is supposed to be used as a
- * singleton and that holds a static instance of a {@link IBeanFactory} which
- * does the actual job of bean creation.
- * <p>
- * In most scenarios only one {@code IBeanFactory} is needed and this factory
- * can be made available to rest of the code using {@code IBean}. {@code IBean}
- * contains a preset default factory. If a customized factory should be used
- * instead the static instance can be changed via
- * {@link #setFactory(IBeanFactory)}. See also {@link CodegenIBeanFactory} for
- * how to create customized factories. <br>
- * The predefined {@link IBeanFactory} inside {@code IBean} has following
- * characteristics:
+ * {@code IBean} is a static facade for a single {@link IBeanFactory}, which
+ * does the actual bean creation. In many applications it is the only class of
+ * the framework that is used directly. The factory is preset with a default
+ * factory and can be replaced with {@link #setFactory(IBeanFactory)}, for
+ * example by a factory with a different bean style:
+ *
+ * <pre>
+ * <code>
+ *     IBean.setFactory(CodegenIBeanFactory.builder()
+ *             .withBeanStyleModern()
+ *             .withDefaultInterfaceSupport()
+ *             .build());
+ * </code>
+ * </pre>
+ *
+ * The default factory has following characteristics:
  * <ul>
  * <li>It is a {@link CodegenIBeanFactory}, which compiles a plain Java class for
  * each bean type at runtime. Only if runtime compilation is not possible in the
@@ -61,11 +58,14 @@ import org.coliper.ibean.proxy.ProxyIBeanFactory;
  * {@link CodegenIBeanFactory#isRuntimeCompilationAvailable()}), for example in
  * a GraalVM native image, a {@link ProxyIBeanFactory} is used as a
  * fallback.</li>
- * <li>It supports bean interfaces using the default Java bean style
- * ({@link ClassicBeanStyle})</li>
- * <li>It supports all built in extension interfaces.</li>
+ * <li>It uses the classic JavaBeans style ({@link ClassicBeanStyle}).</li>
+ * <li>It supports all built-in extension interfaces. The JSON related ones
+ * only if the respective JSON library is on the classpath.</li>
  * <li>It uses {@link ToStringStyle#SHORT_PREFIX_STYLE}.</li>
  * </ul>
+ * The factory is held in a static field, so {@link #setFactory(IBeanFactory)}
+ * affects the whole application. It is typically called once at application
+ * start-up, before any bean is created.
  *
  * @author alex@coliper.org
  */
@@ -100,7 +100,8 @@ public class IBean {
      * application start-up.
      *
      * @param newFactory
-     *            the factory to use from now on
+     *            the factory to use from now on; must not be {@code null}
+     * @see #resetToDefaultFactory()
      */
     public static void setFactory(IBeanFactory newFactory) {
         requireNonNull(newFactory, "newFactory");

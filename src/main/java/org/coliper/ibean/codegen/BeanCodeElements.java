@@ -22,19 +22,16 @@ import java.util.Map;
 import com.google.common.collect.ImmutableMap;
 
 /**
- * @author alex@coliper.org
+ * Names used in a generated bean class, provided to
+ * {@link ExtensionCodeGenerator}s. Used internally by the framework.
  *
+ * @author alex@coliper.org
  */
 public class BeanCodeElements {
     private final String beanClassName;
     private final String beanPackageName;
     private final Map<String, String> fieldNameMap;
 
-    /**
-     * @param beanClassName
-     * @param beanPackageName
-     * @param fieldNameMap
-     */
     BeanCodeElements(String beanClassName, String beanPackageName,
             Map<String, String> fieldNameMap) {
         this.beanClassName = beanClassName;
@@ -42,20 +39,46 @@ public class BeanCodeElements {
         this.fieldNameMap = ImmutableMap.copyOf(fieldNameMap);
     }
 
+    /**
+     * Provides the simple name of the generated class.
+     *
+     * @return the class name without package
+     */
     public String beanClassName() {
         return beanClassName;
     }
 
+    /**
+     * Provides the package of the generated class.
+     *
+     * @return the package name
+     */
     public String beanPackageName() {
         return beanPackageName;
     }
 
+    /**
+     * Provides the name of the Java field that stores a bean property in the
+     * generated class.
+     *
+     * @param propertyName
+     *            the name of the property as in
+     *            {@link org.coliper.ibean.IBeanFieldMetaInfo#fieldName()}
+     * @return the Java field name
+     * @throws IllegalArgumentException
+     *             if the bean has no such property
+     */
     public String fieldNameFromPropertyName(String propertyName) {
         final String ret = this.fieldNameMap.get(propertyName);
         checkArgument(ret != null, "invalid property name %s", propertyName);
         return ret;
     }
 
+    /**
+     * Provides the names of all Java fields that store bean properties.
+     *
+     * @return the Java field names
+     */
     public Collection<String> fieldNames() {
         return this.fieldNameMap.values();
     }

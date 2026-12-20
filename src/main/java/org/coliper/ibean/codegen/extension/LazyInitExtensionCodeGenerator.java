@@ -20,13 +20,12 @@ import org.coliper.ibean.codegen.CommonCodeSnippets;
 import org.coliper.ibean.codegen.ExtensionCodeGenerator;
 import org.coliper.ibean.extension.LazyInitChild;
 import org.coliper.ibean.extension.NullSafe;
-import org.coliper.ibean.proxy.ExtensionHandler;
 
 import com.palantir.javapoet.CodeBlock;
 
 /**
- * {@link ExtensionHandler} implementation for bean extension interface
- * {@link NullSafe}.
+ * {@link ExtensionCodeGenerator} for the bean extension interface
+ * {@link org.coliper.ibean.extension.LazyInitParent} and {@link org.coliper.ibean.extension.LazyInit}.
  * 
  * @author alex@coliper.org
  */

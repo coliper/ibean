@@ -15,9 +15,9 @@
 package org.coliper.ibean.extension;
 
 /**
- * Thrown from getter methods from beans that extend {@link NullSafe} in case
- * the value of the field is <code>null</code>.
- * 
+ * Thrown by getters of beans that extend {@link NullSafe} if the value of the
+ * field is {@code null}.
+ *
  * @see NullSafe
  * @author alex@coliper.org
  */
@@ -25,6 +25,13 @@ public class NullSafetyException extends IllegalStateException {
 
     private static final long serialVersionUID = 1L;
 
+    /**
+     * Creates a new {@link NullSafetyException}.
+     *
+     * @param fieldName
+     *            the name of the field that is {@code null}, used in the
+     *            message
+     */
     public NullSafetyException(String fieldName) {
         super("illegal read of field '" + fieldName + "': value is null");
     }

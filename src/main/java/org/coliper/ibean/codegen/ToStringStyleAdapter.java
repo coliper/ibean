@@ -4,12 +4,26 @@ import org.apache.commons.lang3.builder.ToStringStyle;
 
 import com.google.common.base.Preconditions;
 
+/**
+ * {@link ToStringStyle} that delegates all calls to another style. Base class
+ * for styles that change only parts of another style. Used internally by the
+ * framework.
+ */
 public class ToStringStyleAdapter extends ToStringStyle {
 
     private static final long serialVersionUID = 1L;
 
+    /**
+     * The style all calls are delegated to.
+     */
     protected ToStringStyle delegate;
 
+    /**
+     * Creates an adapter for the given style.
+     *
+     * @param delegate
+     *            the style all calls are delegated to
+     */
     protected ToStringStyleAdapter(ToStringStyle delegate) {
         Preconditions.checkNotNull(delegate, "delegate");
         this.delegate = delegate;

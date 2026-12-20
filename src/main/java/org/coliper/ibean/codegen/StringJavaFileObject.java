@@ -21,8 +21,10 @@ import java.net.URISyntaxException;
 import javax.tools.SimpleJavaFileObject;
 
 /**
- * @author alex@coliper.org
+ * Java source file held in a string, for compiling with the
+ * {@code javax.tools} compiler API. Currently not used by the framework.
  *
+ * @author alex@coliper.org
  */
 public class StringJavaFileObject extends SimpleJavaFileObject {
 
@@ -30,9 +32,14 @@ public class StringJavaFileObject extends SimpleJavaFileObject {
     final String code;
 
     /**
-     * @param uri
-     * @param kind
+     * Creates a source file object.
+     *
+     * @param className
+     *            the name of the class, used for the URI of the file
+     * @param code
+     *            the source code
      * @throws URISyntaxException
+     *             if the class name does not form a valid URI
      */
     protected StringJavaFileObject(String className, String code) throws URISyntaxException {
         super(new URI("string:///" + className), Kind.SOURCE);

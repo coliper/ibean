@@ -15,28 +15,38 @@
 package org.coliper.ibean.extension;
 
 /**
- * Extension interface that gives the possibility to check if a bean has been
- * modified since creation or last reset of the modification flag (via
- * {@link #resetModified()}).<br>
- * A bean is considered as modified as soon as a setter has been called,
- * regardless if the setter call actually changed the value of the field.<br>
- * If you need to know in detail which fields had been modified use sub
- * interface {@link ModificationAwareExt}.
- * <p>
- * This can for example used with persistence frameworks to decide if a bean has
- * been touched in prior code and needs to be stored.
- * 
+ * Extension interface that tells whether a bean was modified since its
+ * creation or since the last call of {@link #resetModified()}. A bean counts
+ * as modified as soon as a setter is called, even if the setter did not change
+ * the value. This can for example be used to decide whether a bean needs to be
+ * saved.
+ *
+ * <pre>
+ * <code>
+ * Person person = IBean.newOf(Person.class);    // Person extends ModificationAware
+ * person.isModified();      // false
+ * person.setName("John");
+ * person.isModified();      // true
+ * person.resetModified();
+ * person.isModified();      // false
+ * </code>
+ * </pre>
+ *
+ * To find out which fields were set use {@link ModificationAwareExt}.
+ *
  * @author alex@coliper.org
  */
 public interface ModificationAware {
     /**
-     * @return <code>true</code> if the bean is dirty, that is, if a setter has
-     *         been called since creation or last {@link #resetModified()}
+     * Tells if the bean was modified.
+     *
+     * @return {@code true} if a setter has been called since creation or the
+     *         last {@link #resetModified()}
      */
     boolean isModified();
 
     /**
-     * Sets a bean to not modified. If the bean was not dirty it does nothing.
+     * Marks the bean as not modified.
      */
     void resetModified();
 }

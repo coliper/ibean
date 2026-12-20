@@ -20,12 +20,11 @@ import org.coliper.ibean.codegen.CommonCodeSnippets;
 import org.coliper.ibean.codegen.ExtensionCodeGenerator;
 import org.coliper.ibean.extension.NullSafe;
 import org.coliper.ibean.extension.NullSafetyException;
-import org.coliper.ibean.proxy.ExtensionHandler;
 
 import com.palantir.javapoet.CodeBlock;
 
 /**
- * {@link ExtensionHandler} implementation for bean extension interface
+ * {@link ExtensionCodeGenerator} for the bean extension interface
  * {@link NullSafe}.
  * 
  * @author alex@coliper.org

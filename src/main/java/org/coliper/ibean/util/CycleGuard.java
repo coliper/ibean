@@ -23,13 +23,14 @@ import org.apache.commons.lang3.ClassUtils;
 
 /**
  * Lightweight, allocation-free recursion cycle detection for the {@link Object}
- * methods {@code equals()} and {@code hashCode()} of IBeans.
+ * methods {@code equals()}, {@code hashCode()} and {@code toString()} of
+ * beans. Used internally by the framework.
  * <p>
- * IBeans may reference each other, directly or indirectly via collections, and
- * thereby form cycles. Without protection, {@code equals()} and
- * {@code hashCode()} would recurse endlessly on such object graphs and end in a
- * {@link StackOverflowError}. {@link CycleGuard} keeps track of the bean
- * instances whose methods are currently executing on the current thread, so
+ * Beans may reference each other, directly or indirectly via collections, and
+ * thereby form cycles. Without protection, these methods would recurse
+ * endlessly on such object graphs and end in a {@link StackOverflowError}.
+ * {@link CycleGuard} keeps track of the bean instances whose methods are
+ * currently executing on the current thread, so
  * that a re-entrant call on the same instance can be detected and answered with
  * a fallback value instead.
  * <p>

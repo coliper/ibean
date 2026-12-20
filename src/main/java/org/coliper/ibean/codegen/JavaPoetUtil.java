@@ -25,11 +25,26 @@ import com.palantir.javapoet.MethodSpec;
 import com.palantir.javapoet.MethodSpec.Builder;
 
 /**
- * @author alex@coliper.org
+ * Helper methods for creating code with JavaPoet. Used internally by the
+ * framework.
  *
+ * @author alex@coliper.org
  */
 public class JavaPoetUtil {
 
+    /**
+     * Creates a method builder for overriding the given method, with the same
+     * name, visibility, return type, parameter types and exceptions.
+     *
+     * @param method
+     *            the method to override
+     * @param argNames
+     *            the names of the parameters, one per parameter
+     * @return the method builder, without code
+     * @throws IllegalArgumentException
+     *             if the number of names does not match the number of
+     *             parameters
+     */
     public static MethodSpec.Builder methodSpecBuilderFromOverride(Method method,
             String... argNames) {
         Objects.requireNonNull(method, "method");
@@ -54,6 +69,14 @@ public class JavaPoetUtil {
         return builder;
     }
 
+    /**
+     * Determines the visibility modifier of a method.
+     *
+     * @param method
+     *            the method
+     * @return {@code PUBLIC}, {@code PROTECTED}, {@code PRIVATE} or
+     *         {@code null} for package-private methods
+     */
     public static Modifier getMethodVisibility(Method method) {
         Objects.requireNonNull(method, "method");
         final int modifiers = method.getModifiers();
@@ -69,6 +92,15 @@ public class JavaPoetUtil {
         return null;
     }
 
+    /**
+     * Creates a JavaPoet format string that boxes a value of the given type,
+     * for example {@code "Integer.valueOf($L)"} for {@code int}.
+     *
+     * @param literalType
+     *            the type of the value
+     * @return the format string with one {@code $L} placeholder; just
+     *         {@code "$L"} for non-primitive types
+     */
     public static String createLiteralBoxingSnippet(Class<?> literalType) {
         if (!literalType.isPrimitive()) {
             return "$L"; // no conversion code required
@@ -103,10 +135,26 @@ public class JavaPoetUtil {
         throw new RuntimeException("unexpected primitive type " + literalType);
     }
 
+    /**
+     * Not implemented yet.
+     *
+     * @param method
+     *            not used
+     * @return always {@code null}
+     */
     public static String callInstanceMethodSnippet(Method method) {
         return null;
     }
 
+    /**
+     * Not implemented yet.
+     *
+     * @param type
+     *            not used
+     * @param methodName
+     *            not used
+     * @return always {@code null}
+     */
     public static String callStaticMethodSnippet(Class<?> type, String methodName) {
         return null;
     }

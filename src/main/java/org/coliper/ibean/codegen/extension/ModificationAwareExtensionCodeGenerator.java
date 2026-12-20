@@ -30,7 +30,6 @@ import org.coliper.ibean.codegen.JavaPoetUtil;
 import org.coliper.ibean.extension.ModificationAware;
 import org.coliper.ibean.extension.ModificationAwareExt;
 import org.coliper.ibean.extension.NullSafe;
-import org.coliper.ibean.proxy.ExtensionHandler;
 import org.coliper.ibean.util.ReflectionUtil;
 
 import com.palantir.javapoet.CodeBlock;
@@ -39,8 +38,8 @@ import com.palantir.javapoet.MethodSpec;
 import com.palantir.javapoet.TypeSpec;
 
 /**
- * {@link ExtensionHandler} implementation for bean extension interface
- * {@link NullSafe}.
+ * {@link ExtensionCodeGenerator} for the bean extension interface
+ * {@link org.coliper.ibean.extension.ModificationAware} and {@link org.coliper.ibean.extension.ModificationAwareExt}.
  * 
  * @author alex@coliper.org
  */

@@ -24,65 +24,52 @@ import org.coliper.ibean.beanstyle.ModernBeanStyle;
 import org.coliper.ibean.proxy.BeanStyleHandler;
 
 /**
- * {@code BeanStyle} defines general rules about the signatures of getter and
- * setter methods of a bean.
+ * Defines how getters and setters of a bean interface are named and which
+ * signatures they have.
  * <p>
- * Everyone knows one occurrence of a bean style, it is the style defined in the
- * <a href=
- * "http://www.oracle.com/technetwork/java/javase/documentation/spec-136004.html">
- * JavaBeans Spec</a>. That one roughly says:<br>
- * Assuming you have a bean property with name <em>xyz</em> and type <em>T</em>
- * the related getter and setter will be
- * <ul>
- * <li>(getter) <code>T getXyz()</code></li>
- * <li>(setter) <code>void setXyz(T t)</code></li>
- * </ul>
- * This is also the default bean style used in IBean and can be found in
- * predefined {@code BeanStyle} {@link #CLASSIC}.<br>
- * <em>ibean</em> also allows other styles where getters and setters have
- * different naming convention or other signatures. These styles are defined in
- * subclasses of {@code BeanStyle}.
- * <p>
- * You can either choose one of the predefined bean styles or implement your own
- * style. The built in styles can be found as constants in this class, for
- * example {@link #MODERN} or {@link #CLASSIC_WITH_OPTIONAL}.
- * <p>
- * To create a custom style you need to create a new subclass of
- * {@code BeanStyle} which has five abstract methods to overwrite. To better
- * understand how to implement a {@code BeanStyle} this paragraph describes how
- * a {@code BeanStyle} is used to examine an IBean interface and how it is even
- * used during lifecycle of the bean.<br>
- * {@link IBeanMetaInfoParser} is the class where a {@code BeanStyle} is used
- * most. It uses the {@code BeanStyle} to examine a new given interface
- * <ul>
- * <li>to determine if the provided interface is a valid IBean interface
- * and</li>
- * <li>to parse all fields with corresponding getters and setters from this
- * interface.</li>
- * </ul>
- * The {@link IBeanMetaInfoParser} does that in following steps:
- * <ul>
- * <li>It iterates over all method of the interface and checks if they are
- * potential setters or getters by calling {@link #isGetterMethod(Method)} and
- * {@link #isSetterMethod(Method)}.</li>
- * <li>From all found getters and setters it retrieves their matching field name
- * via calling {@link #convertGetterNameToFieldName(String)} and
+ * The best known bean style is the one of the <a href=
+ * "https://www.oracle.com/java/technologies/javase/javabeans-spec.html">
+ * JavaBeans specification</a>. For a property <em>xyz</em> of type <em>T</em>
+ * it defines the getter {@code T getXyz()} and the setter
+ * {@code void setXyz(T t)}. This is the default style of <em>IBean</em>,
+ * available as {@link #CLASSIC}. The other built-in styles are
+ * {@link #CLASSIC_WITH_OPTIONAL} and {@link #MODERN}. A factory uses exactly
+ * one bean style, which is set when building the factory, for example with
+ * {@link org.coliper.ibean.codegen.CodegenIBeanFactory.Builder#withBeanStyleModern()}.
+ *
+ * <h2>Custom bean styles</h2>
+ *
+ * A custom style is a subclass of {@code BeanStyle} implementing its five
+ * abstract methods. They are called once per bean interface by
+ * {@link IBeanMetaInfoParser}, which uses them to validate the interface and to
+ * find its properties:
+ * <ol>
+ * <li>For each abstract method of the interface it calls
+ * {@link #isGetterMethod(Method)} and {@link #isSetterMethod(Method)}. A method
+ * that is neither a getter nor a setter makes the interface invalid.</li>
+ * <li>For each getter and setter it derives the property name with
+ * {@link #convertGetterNameToFieldName(String)} respectively
  * {@link #convertSetterNameToFieldName(String)}.</li>
- * <li>Finally it combines all getters and setters that have the same field name
- * and determines the type of the field by calling
- * {@link #determineFieldTypeFromGetterAndSetter(Class, Method, Method)}.</li>
+ * <li>For each pair of getter and setter with the same property name it
+ * determines the property type with
+ * {@link #determineFieldTypeFromGetterAndSetter(Class, Method, Method)}, which
+ * also checks that both methods fit together.</li>
+ * </ol>
+ * A bean style can also change the runtime behavior of getters and setters.
+ * {@link ModernBeanStyle} for example returns the bean from setters, and
+ * getters returning {@code Optional} wrap the property value. Such behavior is
+ * implemented separately for each factory:
+ * <ul>
+ * <li>for {@link org.coliper.ibean.codegen.CodegenIBeanFactory} with a
+ * {@link org.coliper.ibean.codegen.BeanStyleSpecificCodeGenerator}, passed
+ * together with the style to
+ * {@link org.coliper.ibean.codegen.CodegenIBeanFactory.Builder#withBeanStyleCustom(BeanStyle, org.coliper.ibean.codegen.BeanStyleSpecificCodeGenerator)},</li>
+ * <li>for {@link org.coliper.ibean.proxy.ProxyIBeanFactory} with a
+ * {@link BeanStyleHandler}, passed together with the style to
+ * {@link org.coliper.ibean.proxy.ProxyIBeanFactory.Builder#withBeanStyle(BeanStyle, BeanStyleHandler)}.</li>
  * </ul>
- * The methods mentioned in the previous steps are the abstract methods that
- * define a {@code BeanStyle} and that are called once for each bean interface
- * to collect the meta data.
- * <p>
- * Some bean styles also influence the runtime behavior of a bean.
- * {@link ModernBeanStyle} for example has a return type for setters other than
- * {@code void} and supports getters that return type {@code Optional} instead
- * of the field type. In such cases you also need to implement a handler that
- * helps the bean factory with the runtime behavior of the bean style. See
- * {@link BeanStyleHandler} for more information about such handlers.
- * 
+ * Bean styles are stateless: all instances of the same class are equal.
+ *
  * @author alex@coliper.org
  */
 public abstract class BeanStyle {
@@ -162,8 +149,8 @@ public abstract class BeanStyle {
     }
 
     /**
-     * Determines if a given method is a potential getter method for this bean
-     * type. Typically it checks if the method confirms to the required
+     * Determines if a given method is a potential getter method in this bean
+     * style. Typically it checks if the method conforms to the required
      * signature and naming convention of the style. This method should not do
      * any checks about the type the method belongs to.
      * <p>
@@ -178,8 +165,8 @@ public abstract class BeanStyle {
     public abstract boolean isGetterMethod(Method method);
 
     /**
-     * Determines if a given method is a potential setter method for this bean
-     * type. Typically it checks if the method confirms to the required
+     * Determines if a given method is a potential setter method in this bean
+     * style. Typically it checks if the method conforms to the required
      * signature and naming convention of the style. This method should not do
      * any checks about the type the method belongs to.
      * <p>
@@ -249,9 +236,12 @@ public abstract class BeanStyle {
             Method getterMethod, Method setterMethod) throws InvalidIBeanTypeException;
 
     /**
-     * As stateless we treat all instances of one {@link BeanStyle} sub class as
-     * equal.
-     * 
+     * Bean styles are stateless, therefore all instances of the same
+     * {@link BeanStyle} subclass are equal.
+     *
+     * @param obj
+     *            the object to compare with
+     * @return {@code true} if {@code obj} is of exactly the same class
      * @see java.lang.Object#equals(java.lang.Object)
      */
     @Override

@@ -19,11 +19,14 @@ import org.coliper.ibean.BeanStyle;
 import org.coliper.ibean.IBeanTypeMetaInfo;
 
 /**
- * {@link IBeanContext} is provided to {@link ExtensionHandler}s to provide them
- * information about the context of a IBean method call. Only used in
- * {@link ExtensionHandler} context, for example in
- * {@link ExtensionHandler#handleExtendedInterfaceCall(IBeanContext, IBeanFieldAccess, Object, java.lang.reflect.Method, Object[])}
- * 
+ * Information about the bean type and factory of a bean, provided to
+ * {@link ExtensionHandler}s with every call, for example in
+ * {@link ExtensionHandler#handleExtendedInterfaceCall(IBeanContext, IBeanFieldAccess, Object, java.lang.reflect.Method, Object[])}.
+ * There is one context per bean type and factory.
+ *
+ * @param <T>
+ *            the bean interface type
+ *
  * @author alex@coliper.org
  */
 public class IBeanContext<T> {

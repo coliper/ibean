@@ -19,15 +19,17 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Extension of {@link IBeanMetaInfoParser} using an internal cache to reuse
- * meta information once created with {@link #parse(Class, BeanStyle, List)}.
- * This is the default implementation of {@link IBeanMetaInfoParser} used by
- * IBean framework.
+ * {@link IBeanMetaInfoParser} that caches the meta information created by
+ * {@link #parse(Class, BeanStyle, List)}. This is the default parser of
+ * {@link org.coliper.ibean.proxy.ProxyIBeanFactory}.
  * <p>
- * The internal cache is very simple and does not have a timeout or size limit
- * assuming meta informations do not change over runtime and assuming a limited
- * number of bean types.
- * 
+ * The cache is static, so it is shared by all instances of this class. It has
+ * no timeout or size limit, assuming a limited number of bean types. It is
+ * keyed by bean type only: meta information is only reused if it was created
+ * with the same bean style, otherwise the bean type is parsed again without
+ * caching. The {@code ignorableSuperInterfaces} are not part of the key, so
+ * all users of this class should pass the same ones for the same bean type.
+ *
  * @author alex@coliper.org
  */
 public class CachedIBeanMetaInfoParser extends IBeanMetaInfoParser {

@@ -713,7 +713,7 @@ To make a bean convertible to and from JSON
    | Library | Dependency | Extension interface | Registration |
    |---|---|---|---|
    | Jackson 3 | `tools.jackson.core:jackson-databind` (3.x) | `Jackson3Support` | `Jackson3ModuleForIBeans` |
-   | Jackson 2 | `com.fasterxml.jackson.core:jackson-databind` (2.x) | `Jackson2Support` | `Jackson2ModuleForIBeans` |
+   | Jackson 2 | `com.fasterxml.jackson.core:jackson-databind` (2.10 or newer) | `Jackson2Support` | `Jackson2ModuleForIBeans` |
    | Gson | `com.google.code.gson:gson` | `GsonSupport` | `GsonSerializerDeserializerForIBeans` |
 
 2. extend the related extension interface in your bean interface,

@@ -13,18 +13,18 @@
  */
 
 /**
- * Contains an {@link org.coliper.ibean.IBeanFactory} implementation that uses
- * Java proxy technology (see {@link java.lang.reflect.Proxy}). Beans are
- * created as interface proxies.<br>
- * Factory implementation is {@link org.coliper.ibean.proxy.ProxyIBeanFactory}.
- * See this class to check out its different configuration and customization
- * options.
+ * Contains {@link org.coliper.ibean.proxy.ProxyIBeanFactory}, the
+ * {@link org.coliper.ibean.IBeanFactory} that creates beans as Java dynamic
+ * proxies (see {@link java.lang.reflect.Proxy}). It is the fallback of the
+ * default factory where runtime compilation is not possible, and currently the
+ * only factory supporting custom extension interfaces.
  * <p>
- * {@link org.coliper.ibean.proxy.ExtensionSupport} is used to configure
- * handlers for custom extension interfaces.
- * <p>
- * Most other classes in this package are used internally by the framework.
- * 
+ * Custom extension interfaces are implemented with an
+ * {@link org.coliper.ibean.proxy.ExtensionHandler} and registered with an
+ * {@link org.coliper.ibean.proxy.ExtensionSupport}. Handlers access beans via
+ * {@link org.coliper.ibean.proxy.IBeanContext} and
+ * {@link org.coliper.ibean.proxy.IBeanFieldAccess}.
+ *
  * @author alex@coliper.org
  */
 package org.coliper.ibean.proxy;

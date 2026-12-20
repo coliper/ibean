@@ -20,17 +20,30 @@ import org.coliper.ibean.beanstyle.ClassicBeanStyleWithOptionalSupport;
 import org.coliper.ibean.beanstyle.ModernBeanStyle;
 
 /**
- * Marker extension interface that injects getter calls in a way that if a
- * getter is called on a field with value <code>null</code> it throws an
- * {@link NullSafetyException}.
- * <p>
- * This of course gives no real protection of null-pointer cases. It just gives
- * a sort of an early detection during runtime. A more recommended way to
- * prevent null errors is to work with mandatory and optional fields, for
- * example by using Java's {@link Optional} in conjunction with IBean's
- * {@link Completable}, {@link ClassicBeanStyleWithOptionalSupport},
- * {@link ModernBeanStyle}.
- * 
+ * Marker extension interface that makes getters throw a
+ * {@link NullSafetyException} instead of returning {@code null}:
+ *
+ * <pre>
+ * <code>
+ * public interface Person extends NullSafe {
+ *     String getName();
+ *     void setName(String name);
+ * }
+ *
+ * Person person = IBean.newOf(Person.class);
+ * person.getName();          // throws NullSafetyException
+ * person.setName("John");
+ * person.getName();          // "John"
+ * </code>
+ * </pre>
+ *
+ * This detects missing values early, where they are read, but it does not
+ * prevent them. The check also applies to getters returning {@link Optional},
+ * which throw instead of returning an empty {@code Optional}. For fields that
+ * may legitimately be empty a bean style with {@code Optional} support
+ * ({@link ClassicBeanStyleWithOptionalSupport} or {@link ModernBeanStyle})
+ * together with {@link Completable} is usually the better choice.
+ *
  * @author alex@coliper.org
  */
 public interface NullSafe {
