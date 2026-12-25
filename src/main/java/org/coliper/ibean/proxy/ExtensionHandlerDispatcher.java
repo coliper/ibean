@@ -17,8 +17,13 @@ package org.coliper.ibean.proxy;
 import static java.util.Objects.requireNonNull;
 
 import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.coliper.ibean.IBeanFactory;
 import org.coliper.ibean.IBeanFieldMetaInfo;
@@ -77,16 +82,33 @@ class ExtensionHandlerDispatcher {
     // instance.
     private final Map<Class<?>, ExtensionHandler> handlerMap;
 
+    // Each handler exactly once, in registration order. A handler supporting
+    // an extension interface with super interfaces is contained several times
+    // in handlerMap, but must intercept each call only once.
+    private final List<ExtensionHandler> distinctHandlers;
+
     private ExtensionHandlerDispatcher(Map<Class<?>, ExtensionHandler> handlerMap) {
         requireNonNull(handlerMap, "handlerMap");
         // we do not copy the map as we trust the caller
         this.handlerMap = handlerMap;
+        this.distinctHandlers = distinctHandlers(handlerMap.values());
+    }
+
+    private static List<ExtensionHandler> distinctHandlers(Collection<ExtensionHandler> handlers) {
+        final Set<ExtensionHandler> set = Collections.newSetFromMap(new IdentityHashMap<>());
+        final List<ExtensionHandler> list = new ArrayList<>();
+        for (ExtensionHandler handler : handlers) {
+            if (set.add(handler)) {
+                list.add(handler);
+            }
+        }
+        return List.copyOf(list);
     }
 
     Object interceptGetterCall(IBeanContext<?> context, IBeanFieldMetaInfo fieldMeta,
             IBeanFieldAccess bean, Object returnValue, Object proxyInstance) {
         Object modifiedReturnValue = returnValue;
-        for (ExtensionHandler handler : handlerMap.values()) {
+        for (ExtensionHandler handler : this.distinctHandlers) {
             modifiedReturnValue = handler.interceptGetterCall(context, fieldMeta, bean,
                     modifiedReturnValue, proxyInstance);
         }
@@ -96,7 +118,7 @@ class ExtensionHandlerDispatcher {
     Object interceptSetterCall(IBeanContext<?> context, IBeanFieldMetaInfo fieldMeta,
             Object newValue, Object proxyInstance) {
         Object modifiedNewValue = newValue;
-        for (ExtensionHandler handler : handlerMap.values()) {
+        for (ExtensionHandler handler : this.distinctHandlers) {
             modifiedNewValue = handler.interceptSetterCall(context, fieldMeta, modifiedNewValue,
                     proxyInstance);
         }
@@ -123,7 +145,7 @@ class ExtensionHandlerDispatcher {
     }
 
     void initHandler(Object proxyInstance, IBeanTypeMetaInfo<?> metaInfo, IBeanFactory factory) {
-        for (ExtensionHandler handler : this.handlerMap.values()) {
+        for (ExtensionHandler handler : this.distinctHandlers) {
             handler.onInitStateful(proxyInstance, metaInfo, factory);
         }
 

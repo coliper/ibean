@@ -14,6 +14,7 @@
 
 package org.coliper.ibean.extension.custom;
 
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 
 import org.coliper.ibean.IBeanFieldMetaInfo;
@@ -42,16 +43,21 @@ public abstract class StatefulExtensionHandler implements ExtensionHandler {
 
     /**
      * Calls the same method with the same parameters on the handler itself,
-     * which therefore needs to implement the extension interface. Override
-     * this method if the handler does not implement it.
-     * 
+     * which therefore needs to implement the extension interface. Exceptions
+     * thrown by the handler method are passed on unchanged. Override this
+     * method if the handler does not implement the extension interface.
+     *
      * @see ExtensionHandler#handleExtendedInterfaceCall(IBeanContext,
      *      IBeanFieldAccess, Object, Method, Object[])
      */
     @Override
     public Object handleExtendedInterfaceCall(IBeanContext<?> context, IBeanFieldAccess bean,
             Object beanInstance, Method method, Object[] params) throws Throwable {
-        return method.invoke(this, params);
+        try {
+            return method.invoke(this, params);
+        } catch (InvocationTargetException e) {
+            throw e.getCause();
+        }
     }
 
 }
