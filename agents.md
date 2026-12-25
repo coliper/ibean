@@ -101,11 +101,17 @@ src/
 │   │   ├── NullSafe.java
 │   │   ├── LazyInit.java
 │   │   ├── GsonSupport.java
-│   │   └── Jackson2Support.java
+│   │   ├── Jackson2Support.java
+│   │   └── custom/                   # API for custom extensions
+│   │       ├── ExtensionHandler.java
+│   │       ├── ExtensionSupport.java
+│   │       ├── IBeanContext.java
+│   │       ├── IBeanFieldAccess.java
+│   │       ├── StatefulExtensionHandler.java
+│   │       └── StatelessExtensionHandler.java
 │   ├── proxy/                        # Proxy-based implementation
 │   │   ├── ProxyIBeanFactory.java
-│   │   ├── ExtensionHandler.java
-│   │   └── ExtensionSupport.java
+│   │   └── handler/                  # Handlers of the built-in extensions
 │   ├── util/                         # Utility classes
 │   └── codegen/                      # Code generation support
 └── test/java/                        # Test files
@@ -130,7 +136,7 @@ src/
 
 1. **Extension Interfaces**: When creating new extension interfaces:
    - Place them in `org.coliper.ibean.extension` package
-   - Create corresponding `ExtensionHandler` implementations in `org.coliper.ibean.proxy`
+   - Create corresponding `ExtensionHandler` implementations in `org.coliper.ibean.proxy.handler` (interfaces and base classes in `org.coliper.ibean.extension.custom`)
    - Update documentation in package-info.java files
    - Add comprehensive unit tests
 
@@ -169,7 +175,7 @@ src/
 #### Adding a New Extension Interface
 
 1. Create interface in `org.coliper.ibean.extension/`
-2. Create handler in `org.coliper.ibean.proxy/`
+2. Create handler in `org.coliper.ibean.proxy.handler/`
 3. Register handler in `ProxyIBeanFactory`
 4. Add tests in `src/test/java/`
 5. Update API documentation

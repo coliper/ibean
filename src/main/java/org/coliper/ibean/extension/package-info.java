@@ -34,7 +34,7 @@
  * support only the extension interfaces enabled in their builder.
  * <p>
  * Custom extension interfaces are currently supported by
- * {@link org.coliper.ibean.proxy.ProxyIBeanFactory} only, see
- * {@link org.coliper.ibean.proxy.ExtensionHandler}.
+ * {@link org.coliper.ibean.proxy.ProxyIBeanFactory} only. They are defined
+ * with the classes of package {@link org.coliper.ibean.extension.custom}.
  */
 package org.coliper.ibean.extension;

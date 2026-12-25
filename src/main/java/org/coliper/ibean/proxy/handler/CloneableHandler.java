@@ -22,10 +22,11 @@ import org.coliper.ibean.IBeanFactory;
 import org.coliper.ibean.IBeanFieldMetaInfo;
 import org.coliper.ibean.IBeanTypeMetaInfo;
 import org.coliper.ibean.extension.CloneableBean;
-import org.coliper.ibean.proxy.ExtensionHandler;
-import org.coliper.ibean.proxy.ExtensionSupport;
-import org.coliper.ibean.proxy.IBeanContext;
-import org.coliper.ibean.proxy.IBeanFieldAccess;
+import org.coliper.ibean.extension.custom.ExtensionHandler;
+import org.coliper.ibean.extension.custom.ExtensionSupport;
+import org.coliper.ibean.extension.custom.IBeanContext;
+import org.coliper.ibean.extension.custom.IBeanFieldAccess;
+import org.coliper.ibean.extension.custom.StatelessExtensionHandler;
 import org.coliper.ibean.proxy.ProxyIBeanFactory;
 import org.coliper.ibean.util.DeepCloner;
 import org.coliper.ibean.util.ReflectionUtil;
@@ -73,19 +74,19 @@ public class CloneableHandler extends StatelessExtensionHandler {
     /*
      * (non-Javadoc)
      * 
-     * @see org.coliper.ibean.proxy.handler.StatelessExtendedInterfaceHandler#
-     * handleExtendedInterfaceCall(org.coliper.ibean.proxy.IBeanContext,
-     * org.coliper.ibean.proxy.IBeanFieldAccess, java.lang.reflect.Method,
+     * @see org.coliper.ibean.extension.custom.ExtensionHandler#
+     * handleExtendedInterfaceCall(org.coliper.ibean.extension.custom.IBeanContext,
+     * org.coliper.ibean.extension.custom.IBeanFieldAccess, java.lang.reflect.Method,
      * java.lang.Object[])
      */
     @Override
     public Object handleExtendedInterfaceCall(IBeanContext<?> context, IBeanFieldAccess bean,
-            Object proxyInstance, Method method, Object[] params) throws Throwable {
+            Object beanInstance, Method method, Object[] params) throws Throwable {
         if (CLONE_METHOD.equals(method)) {
             return this.handleCloneCall(context, bean);
         }
         if (DEEP_CLONE_METHOD.equals(method)) {
-            return this.handleDeepCloneCall(context, bean, proxyInstance);
+            return this.handleDeepCloneCall(context, bean, beanInstance);
         }
         throw new UnsupportedOperationException("unexpected call of " + method);
     }
@@ -98,15 +99,15 @@ public class CloneableHandler extends StatelessExtensionHandler {
 
     // See DeepCloner for the pattern used for cycle detection.
     private Object handleDeepCloneCall(IBeanContext<?> context, IBeanFieldAccess bean,
-            Object proxyInstance) {
+            Object beanInstance) {
         DeepCloner.enter();
         try {
-            final Object existing = DeepCloner.existingClone(proxyInstance);
+            final Object existing = DeepCloner.existingClone(beanInstance);
             if (existing != null) {
                 return existing;
             }
             final Object clone = context.beanFactory().create(context.metaInfo().beanType());
-            DeepCloner.registerClone(proxyInstance, clone);
+            DeepCloner.registerClone(beanInstance, clone);
             copyFields(context.metaInfo(), bean, clone, DeepCloner::deepClone);
             return clone;
         } finally {

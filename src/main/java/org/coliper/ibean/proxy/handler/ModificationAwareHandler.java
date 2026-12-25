@@ -26,9 +26,10 @@ import org.coliper.ibean.IBeanFieldMetaInfo;
 import org.coliper.ibean.IBeanTypeMetaInfo;
 import org.coliper.ibean.extension.ModificationAware;
 import org.coliper.ibean.extension.ModificationAwareExt;
-import org.coliper.ibean.proxy.ExtensionHandler;
-import org.coliper.ibean.proxy.ExtensionSupport;
-import org.coliper.ibean.proxy.IBeanContext;
+import org.coliper.ibean.extension.custom.ExtensionHandler;
+import org.coliper.ibean.extension.custom.ExtensionSupport;
+import org.coliper.ibean.extension.custom.IBeanContext;
+import org.coliper.ibean.extension.custom.StatefulExtensionHandler;
 import org.coliper.ibean.proxy.ProxyIBeanFactory;
 
 /**
@@ -59,7 +60,7 @@ public class ModificationAwareHandler extends StatefulExtensionHandler
      * IBeanTypeMetaInfo)
      */
     @Override
-    public void onInitStateful(Object proxyInstance, IBeanTypeMetaInfo<?> metaInfo,
+    public void onInitStateful(Object beanInstance, IBeanTypeMetaInfo<?> metaInfo,
             IBeanFactory unused) {
         this.beanMetaInfo = metaInfo;
         if (beanTypeIncludesModificationAwareExt(metaInfo)) {
@@ -97,18 +98,18 @@ public class ModificationAwareHandler extends StatefulExtensionHandler
     /*
      * (non-Javadoc)
      * 
-     * @see org.coliper.ibean.proxy.handler.StatefulExtendedInterfaceHandler#
-     * interceptSetterCall(org.coliper.ibean.proxy.IBeanContext,
+     * @see org.coliper.ibean.extension.custom.ExtensionHandler#
+     * interceptSetterCall(org.coliper.ibean.extension.custom.IBeanContext,
      * org.coliper.ibean.IBeanFieldMetaInfo, java.lang.Object)
      */
     @Override
     public Object interceptSetterCall(IBeanContext<?> context, IBeanFieldMetaInfo fieldMeta,
-            Object newValue, Object proxyInstance) {
+            Object newValue, Object beanInstance) {
         this.modified = true;
         if (this.fieldModified != null) {
             this.fieldModified[fieldMeta.ordinal()] = true;
         }
-        return super.interceptSetterCall(context, fieldMeta, newValue, proxyInstance);
+        return super.interceptSetterCall(context, fieldMeta, newValue, beanInstance);
     }
 
     /*

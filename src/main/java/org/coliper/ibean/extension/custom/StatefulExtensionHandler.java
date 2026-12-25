@@ -12,21 +12,18 @@
  * the License.
  */
 
-package org.coliper.ibean.proxy.handler;
+package org.coliper.ibean.extension.custom;
 
 import java.lang.reflect.Method;
 
 import org.coliper.ibean.IBeanFieldMetaInfo;
-import org.coliper.ibean.proxy.ExtensionHandler;
-import org.coliper.ibean.proxy.IBeanContext;
-import org.coliper.ibean.proxy.IBeanFieldAccess;
 
 /**
  * Base class for {@link ExtensionHandler}s that store data per bean, like the
  * modification flag of {@link org.coliper.ibean.extension.ModificationAware}.
  * Each bean gets its own handler instance. Such handlers need to be registered
  * with {@code handlerStateful} set to {@code true} in their
- * {@link org.coliper.ibean.proxy.ExtensionSupport}.
+ * {@link ExtensionSupport}.
  * <p>
  * The easiest way to implement the methods of the extension interface is to
  * let the handler implement the extension interface as well:
@@ -37,7 +34,7 @@ import org.coliper.ibean.proxy.IBeanFieldAccess;
  * {@link #interceptGetterCall(IBeanContext, IBeanFieldMetaInfo, IBeanFieldAccess, Object, Object)}
  * respectively
  * {@link #interceptSetterCall(IBeanContext, IBeanFieldMetaInfo, Object, Object)}.
- * See {@link FreezableHandler} for an example.
+ * See {@link org.coliper.ibean.proxy.handler.FreezableHandler} for an example.
  *
  * @author alex@coliper.org
  */
@@ -53,7 +50,7 @@ public abstract class StatefulExtensionHandler implements ExtensionHandler {
      */
     @Override
     public Object handleExtendedInterfaceCall(IBeanContext<?> context, IBeanFieldAccess bean,
-            Object proxyInstance, Method method, Object[] params) throws Throwable {
+            Object beanInstance, Method method, Object[] params) throws Throwable {
         return method.invoke(this, params);
     }
 

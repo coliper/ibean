@@ -13,12 +13,12 @@
  */
 
 /**
- * Contains the {@link org.coliper.ibean.proxy.ExtensionHandler}s that
+ * Contains the {@link org.coliper.ibean.extension.custom.ExtensionHandler}s that
  * implement the built-in extension interfaces of package
  * {@link org.coliper.ibean.extension} for
- * {@link org.coliper.ibean.proxy.ProxyIBeanFactory}, together with the base
- * classes {@link org.coliper.ibean.proxy.handler.StatelessExtensionHandler} and
- * {@link org.coliper.ibean.proxy.handler.StatefulExtensionHandler}.
+ * {@link org.coliper.ibean.proxy.ProxyIBeanFactory}. They extend the base
+ * classes {@link org.coliper.ibean.extension.custom.StatelessExtensionHandler}
+ * and {@link org.coliper.ibean.extension.custom.StatefulExtensionHandler}.
  * <p>
  * The handlers are enabled with
  * {@link org.coliper.ibean.proxy.ProxyIBeanFactory.Builder#withDefaultInterfaceSupport()}

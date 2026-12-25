@@ -835,8 +835,10 @@ values in setters, to trim strings or to add your own methods to beans.
 ### Custom Extensions with the Proxy Based Factory
 
 Currently custom extension interfaces are supported by the proxy based factory
-`ProxyIBeanFactory` (see [Configuring IBean](#configuring-ibean)). A custom extension consists
-of three parts:
+`ProxyIBeanFactory` (see [Configuring IBean](#configuring-ibean)). The classes needed to define
+a custom extension are found in package
+[`org.coliper.ibean.extension.custom`][_PkgCustomExtensionAPI]. A custom extension consists of
+three parts:
 
 1. the **extension interface**, which may be empty (a marker interface) or declare methods,
 2. an **[`ExtensionHandler`][_ExtensionHandlerAPI]** that implements the behavior. It can
@@ -854,7 +856,7 @@ public interface Trimmed {
 public class TrimmedHandler extends StatelessExtensionHandler {
     @Override
     public Object interceptSetterCall(IBeanContext<?> context, IBeanFieldMetaInfo fieldMeta,
-            Object newValue, Object proxyInstance) {
+            Object newValue, Object beanInstance) {
         return newValue instanceof String ? ((String) newValue).trim() : newValue;
     }
 }
@@ -1039,8 +1041,9 @@ boilerplate code for value objects:
 [_PkgHandlerAPI]: $javadoc.url$/org/coliper/ibean/proxy/handler/package-summary.html
 [_BeanStyleApi]: $javadoc.url$/org/coliper/ibean/BeanStyle.html
 [_IBeanFactoryAPI]: $javadoc.url$/org/coliper/ibean/IBeanFactory.html
-[_ExtensionHandlerAPI]: $javadoc.url$/org/coliper/ibean/proxy/ExtensionHandler.html
-[_ExtensionSupportAPI]: $javadoc.url$/org/coliper/ibean/proxy/ExtensionSupport.html
+[_PkgCustomExtensionAPI]: $javadoc.url$/org/coliper/ibean/extension/custom/package-summary.html
+[_ExtensionHandlerAPI]: $javadoc.url$/org/coliper/ibean/extension/custom/ExtensionHandler.html
+[_ExtensionSupportAPI]: $javadoc.url$/org/coliper/ibean/extension/custom/ExtensionSupport.html
 [_Jackson2ModuleForIBeans]: $javadoc.url$/org/coliper/ibean/extension/Jackson2ModuleForIBeans.html
 [_Jackson3ModuleForIBeans]: $javadoc.url$/org/coliper/ibean/extension/Jackson3ModuleForIBeans.html
 [_GsonSerializerDeserializerForIBeans]: $javadoc.url$/org/coliper/ibean/extension/GsonSerializerDeserializerForIBeans.html

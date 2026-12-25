@@ -22,6 +22,8 @@ import java.util.Optional;
 import java.util.Set;
 
 import org.coliper.ibean.IBeanTypeMetaInfo;
+import org.coliper.ibean.extension.custom.ExtensionHandler;
+import org.coliper.ibean.extension.custom.ExtensionSupport;
 
 import com.google.common.collect.ImmutableList;
 

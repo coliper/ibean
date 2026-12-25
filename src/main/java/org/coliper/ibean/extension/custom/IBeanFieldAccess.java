@@ -12,7 +12,7 @@
  * the License.
  */
 
-package org.coliper.ibean.proxy;
+package org.coliper.ibean.extension.custom;
 
 import org.coliper.ibean.IBeanFieldMetaInfo;
 

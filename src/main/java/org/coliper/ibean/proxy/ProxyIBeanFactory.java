@@ -33,6 +33,8 @@ import org.coliper.ibean.beanstyle.ClassicBeanStyleWithOptionalSupport;
 import org.coliper.ibean.beanstyle.ModernBeanStyle;
 import org.coliper.ibean.extension.Freezable;
 import org.coliper.ibean.extension.NullSafe;
+import org.coliper.ibean.extension.custom.ExtensionSupport;
+import org.coliper.ibean.extension.custom.IBeanContext;
 import org.coliper.ibean.proxy.handler.CloneableHandler;
 import org.coliper.ibean.proxy.handler.CompletableHandler;
 import org.coliper.ibean.proxy.handler.FreezableHandler;
@@ -57,7 +59,7 @@ import com.google.common.collect.ImmutableList;
  * <li>as fallback of the default factory in {@link IBean} where runtime
  * compilation is not possible, for example in a GraalVM native image, and</li>
  * <li>for custom extension interfaces, which are currently only supported by
- * this factory (see {@link ExtensionHandler}).</li>
+ * this factory (see {@link org.coliper.ibean.extension.custom.ExtensionHandler}).</li>
  * </ul>
  * Factories are created with a {@link Builder}:
  *
@@ -142,7 +144,8 @@ public class ProxyIBeanFactory implements IBeanFactory {
         IBeanContext<T> context = this.getOrCreateContext(beanType);
         ExtensionHandlerDispatcher handlerDispatcher =
                 this.extendedInterfacesKit.createHandlerFor(context.metaInfo());
-        ProxyIBean<T> handler = new ProxyIBean<>(context, handlerDispatcher);
+        ProxyIBean<T> handler = new ProxyIBean<>(context, this.beanStyleHandler,
+                handlerDispatcher);
         final T proxy = beanType
                 .cast(Proxy.newProxyInstance(beanType.getClassLoader(), interfaces, handler));
         handlerDispatcher.initHandler(proxy, context.metaInfo(), this);
@@ -277,8 +280,9 @@ public class ProxyIBeanFactory implements IBeanFactory {
         //@formatter:off     
         /**
          * Enables an extension interface with its handler. This is the way to
-         * register custom extension interfaces, see {@link ExtensionHandler}
-         * for how to implement them. For the built-in extension interfaces
+         * register custom extension interfaces, see
+         * {@link org.coliper.ibean.extension.custom.ExtensionHandler} for how to
+         * implement them. For the built-in extension interfaces
          * {@link #withDefaultInterfaceSupport()} is the shortcut.
          * <p>
          * Example registering the extension interface {@code Trimmed} with the
@@ -352,7 +356,6 @@ public class ProxyIBeanFactory implements IBeanFactory {
                 this.extendedInterfacesKit.getSupportedExtendedInterfaces();
         IBeanTypeMetaInfo<T> meta =
                 this.metaInfoParser.parse(beanType, this.beanStyle, supportedExtendedInterfaces);
-        return new IBeanContext<>(this, meta, this.toStringStyle, this.beanStyle,
-                this.beanStyleHandler);
+        return new IBeanContext<>(this, meta, this.toStringStyle, this.beanStyle);
     }
 }

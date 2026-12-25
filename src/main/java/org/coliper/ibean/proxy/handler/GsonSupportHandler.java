@@ -24,10 +24,11 @@ import org.apache.commons.lang3.ClassUtils;
 import org.coliper.ibean.IBeanFactory;
 import org.coliper.ibean.IBeanFieldMetaInfo;
 import org.coliper.ibean.extension.GsonSupport;
-import org.coliper.ibean.proxy.ExtensionHandler;
-import org.coliper.ibean.proxy.ExtensionSupport;
-import org.coliper.ibean.proxy.IBeanContext;
-import org.coliper.ibean.proxy.IBeanFieldAccess;
+import org.coliper.ibean.extension.custom.ExtensionHandler;
+import org.coliper.ibean.extension.custom.ExtensionSupport;
+import org.coliper.ibean.extension.custom.IBeanContext;
+import org.coliper.ibean.extension.custom.IBeanFieldAccess;
+import org.coliper.ibean.extension.custom.StatelessExtensionHandler;
 import org.coliper.ibean.proxy.ProxyIBeanFactory;
 import org.coliper.ibean.util.ReflectionUtil;
 
@@ -62,14 +63,14 @@ public class GsonSupportHandler extends StatelessExtensionHandler {
     /*
      * (non-Javadoc)
      * 
-     * @see org.coliper.ibean.proxy.handler.StatelessExtensionHandler#
-     * handleExtendedInterfaceCall(org.coliper.ibean.proxy.IBeanContext,
-     * org.coliper.ibean.proxy.IBeanFieldAccess, java.lang.Object,
+     * @see org.coliper.ibean.extension.custom.StatelessExtensionHandler#
+     * handleExtendedInterfaceCall(org.coliper.ibean.extension.custom.IBeanContext,
+     * org.coliper.ibean.extension.custom.IBeanFieldAccess, java.lang.Object,
      * java.lang.reflect.Method, java.lang.Object[])
      */
     @Override
     public Object handleExtendedInterfaceCall(IBeanContext<?> context, IBeanFieldAccess bean,
-            Object proxyInstance, Method method, Object[] params) throws Throwable {
+            Object beanInstance, Method method, Object[] params) throws Throwable {
         if (JSON_WRITE_METHOD.equals(method)) {
             Objects.requireNonNull(params, "params");
             Preconditions.checkArgument(params.length == 2);

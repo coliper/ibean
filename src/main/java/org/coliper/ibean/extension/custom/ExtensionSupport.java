@@ -12,20 +12,19 @@
  * the License.
  */
 
-package org.coliper.ibean.proxy;
+package org.coliper.ibean.extension.custom;
 
 import static com.google.common.base.Preconditions.checkArgument;
 import static java.util.Objects.requireNonNull;
 
 import java.util.List;
 
-import org.coliper.ibean.proxy.ProxyIBeanFactory.Builder;
 import org.coliper.ibean.util.ReflectionUtil;
 
 /**
  * Bundles an extension interface with the {@link ExtensionHandler} that
- * implements it, for registration in a {@link ProxyIBeanFactory} with
- * {@link Builder#withInterfaceSupport(ExtensionSupport)}:
+ * implements it, for registration in a factory, for example with
+ * {@link org.coliper.ibean.proxy.ProxyIBeanFactory.Builder#withInterfaceSupport(ExtensionSupport)}:
  *
  * <pre>
  * <code>
@@ -65,9 +64,9 @@ public class ExtensionSupport {
      *            without parameters
      * @param handlerStateful
      *            {@code true} if each bean gets its own handler instance (see
-     *            {@link org.coliper.ibean.proxy.handler.StatefulExtensionHandler}),
+     *            {@link StatefulExtensionHandler}),
      *            {@code false} if one handler instance serves all beans (see
-     *            {@link org.coliper.ibean.proxy.handler.StatelessExtensionHandler})
+     *            {@link StatelessExtensionHandler})
      * @throws IllegalArgumentException
      *             if {@code supportedInterface} is not an interface or if
      *             {@code handlerType} cannot be instantiated

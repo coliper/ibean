@@ -12,21 +12,18 @@
  * the License.
  */
 
-package org.coliper.ibean.proxy.handler;
+package org.coliper.ibean.extension.custom;
 
 import java.lang.reflect.Method;
 
 import org.coliper.ibean.IBeanFieldMetaInfo;
-import org.coliper.ibean.proxy.ExtensionHandler;
-import org.coliper.ibean.proxy.IBeanContext;
-import org.coliper.ibean.proxy.IBeanFieldAccess;
 
 /**
  * Base class for {@link ExtensionHandler}s that do not store data per bean, like
  * the handler of {@link org.coliper.ibean.extension.NullSafe}. A single
  * instance serves all beans of a factory, so implementations must be thread
  * safe. Such handlers are registered with {@code handlerStateful} set to
- * {@code false} in their {@link org.coliper.ibean.proxy.ExtensionSupport}.
+ * {@code false} in their {@link ExtensionSupport}.
  * <p>
  * Subclasses override the methods they need:
  * {@link #handleExtendedInterfaceCall(IBeanContext, IBeanFieldAccess, Object, Method, Object[])}
@@ -34,7 +31,7 @@ import org.coliper.ibean.proxy.IBeanFieldAccess;
  * {@link #interceptGetterCall(IBeanContext, IBeanFieldMetaInfo, IBeanFieldAccess, Object, Object)}
  * and
  * {@link #interceptSetterCall(IBeanContext, IBeanFieldMetaInfo, Object, Object)}
- * to change the behavior of getters and setters. See {@link NullSafeHandler}
+ * to change the behavior of getters and setters. See {@link org.coliper.ibean.proxy.handler.NullSafeHandler}
  * for an example.
  *
  * @author alex@coliper.org
@@ -46,12 +43,12 @@ public abstract class StatelessExtensionHandler implements ExtensionHandler {
      * {@link UnsupportedOperationException}. It needs to be overridden if the
      * extension interface has methods.
      * 
-     * @see org.coliper.ibean.proxy.ExtensionHandler#handleExtendedInterfaceCall(IBeanContext,
+     * @see ExtensionHandler#handleExtendedInterfaceCall(IBeanContext,
      *      IBeanFieldAccess, Object, Method, Object[])
      */
     @Override
     public Object handleExtendedInterfaceCall(IBeanContext<?> context, IBeanFieldAccess bean,
-            Object proxyInstance, Method method, Object[] params) throws Throwable {
+            Object beanInstance, Method method, Object[] params) throws Throwable {
         throw new UnsupportedOperationException("unexpected call of " + method);
     }
 

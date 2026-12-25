@@ -22,10 +22,11 @@ import org.apache.commons.lang3.ClassUtils;
 import org.coliper.ibean.IBeanFactory;
 import org.coliper.ibean.IBeanFieldMetaInfo;
 import org.coliper.ibean.extension.Jackson2Support;
-import org.coliper.ibean.proxy.ExtensionHandler;
-import org.coliper.ibean.proxy.ExtensionSupport;
-import org.coliper.ibean.proxy.IBeanContext;
-import org.coliper.ibean.proxy.IBeanFieldAccess;
+import org.coliper.ibean.extension.custom.ExtensionHandler;
+import org.coliper.ibean.extension.custom.ExtensionSupport;
+import org.coliper.ibean.extension.custom.IBeanContext;
+import org.coliper.ibean.extension.custom.IBeanFieldAccess;
+import org.coliper.ibean.extension.custom.StatelessExtensionHandler;
 import org.coliper.ibean.proxy.ProxyIBeanFactory;
 import org.coliper.ibean.util.ReflectionUtil;
 
@@ -67,14 +68,14 @@ public class Jackson2SupportHandler extends StatelessExtensionHandler {
     /*
      * (non-Javadoc)
      * 
-     * @see org.coliper.ibean.proxy.handler.StatelessExtensionHandler#
-     * handleExtendedInterfaceCall(org.coliper.ibean.proxy.IBeanContext,
-     * org.coliper.ibean.proxy.IBeanFieldAccess, java.lang.Object,
+     * @see org.coliper.ibean.extension.custom.StatelessExtensionHandler#
+     * handleExtendedInterfaceCall(org.coliper.ibean.extension.custom.IBeanContext,
+     * org.coliper.ibean.extension.custom.IBeanFieldAccess, java.lang.Object,
      * java.lang.reflect.Method, java.lang.Object[])
      */
     @Override
     public Object handleExtendedInterfaceCall(IBeanContext<?> context, IBeanFieldAccess bean,
-            Object proxyInstance, Method method, Object[] params) throws Throwable {
+            Object beanInstance, Method method, Object[] params) throws Throwable {
         if (READ_PROPERTY_VALUE_FROM_JSON_PARSER_METHOD.equals(method)) {
             Objects.requireNonNull(params, "params");
             Preconditions.checkArgument(params.length == 3);
@@ -89,7 +90,7 @@ public class Jackson2SupportHandler extends StatelessExtensionHandler {
             Objects.requireNonNull(params, "params");
             Preconditions.checkArgument(params.length == 3);
             this.serializeWithType((JsonGenerator) params[0], (SerializerProvider) params[1],
-                    (TypeSerializer) params[2], proxyInstance, context, bean);
+                    (TypeSerializer) params[2], beanInstance, context, bean);
         } else {
             throw new IllegalStateException("unexpected method call " + method);
         }
@@ -180,12 +181,12 @@ public class Jackson2SupportHandler extends StatelessExtensionHandler {
      * object (and writes the type id if needed) and the type suffix ends it.
      */
     private void serializeWithType(JsonGenerator gen, SerializerProvider serializers,
-            TypeSerializer typeSer, Object proxyInstance, IBeanContext<?> context,
+            TypeSerializer typeSer, Object beanInstance, IBeanContext<?> context,
             IBeanFieldAccess bean) throws IOException {
         final String id = typeSer.getTypeIdResolver().idFromValueAndType(null,
                 context.metaInfo().beanType());
         final WritableTypeId typeId = typeSer.writeTypePrefix(gen,
-                typeSer.typeId(proxyInstance, JsonToken.START_OBJECT, id));
+                typeSer.typeId(beanInstance, JsonToken.START_OBJECT, id));
         this.serializeFields(gen, serializers, context, bean);
         typeSer.writeTypeSuffix(gen, typeId);
     }

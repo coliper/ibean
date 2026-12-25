@@ -25,7 +25,7 @@ import org.coliper.ibean.IBeanFieldMetaInfo;
 import org.coliper.ibean.IBeanTypeMetaInfo;
 import org.coliper.ibean.extension.ModificationAware;
 import org.coliper.ibean.extension.ModificationAwareExt;
-import org.coliper.ibean.proxy.IBeanContext;
+import org.coliper.ibean.extension.custom.IBeanContext;
 import org.coliper.ibean.proxy.ProxyIBeanFactory;
 
 /**
@@ -83,18 +83,18 @@ public class ModificationAwareHandler implements ModificationAwareExt {
      *            the field whose setter was called
      * @param newValue
      *            not used
-     * @param proxyInstance
+     * @param beanInstance
      *            not used
      * @return always {@code null}
      */
     public Object interceptSetterCall(IBeanContext<?> context, IBeanFieldMetaInfo fieldMeta,
-            Object newValue, Object proxyInstance) {
+            Object newValue, Object beanInstance) {
         this.modified = true;
         if (this.fieldModified != null) {
             this.fieldModified[fieldMeta.ordinal()] = true;
         }
         return null; // super.interceptSetterCall(context, fieldMeta, newValue,
-                     // proxyInstance);
+                     // beanInstance);
     }
 
     /*

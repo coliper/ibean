@@ -44,10 +44,10 @@ import org.coliper.ibean.extension.ModificationAwareExt;
 import org.coliper.ibean.extension.NullSafe;
 import org.coliper.ibean.extension.NullSafetyException;
 import org.coliper.ibean.extension.TempFreezable;
-import org.coliper.ibean.proxy.ExtensionSupport;
-import org.coliper.ibean.proxy.IBeanContext;
+import org.coliper.ibean.extension.custom.ExtensionSupport;
+import org.coliper.ibean.extension.custom.IBeanContext;
 import org.coliper.ibean.proxy.ProxyIBeanFactory;
-import org.coliper.ibean.proxy.handler.StatelessExtensionHandler;
+import org.coliper.ibean.extension.custom.StatelessExtensionHandler;
 import org.junit.After;
 import org.junit.Test;
 
@@ -503,7 +503,7 @@ public class UserGuideExamples {
     public static class TrimmedHandler extends StatelessExtensionHandler {
         @Override
         public Object interceptSetterCall(IBeanContext<?> context, IBeanFieldMetaInfo fieldMeta,
-                Object newValue, Object proxyInstance) {
+                Object newValue, Object beanInstance) {
             return newValue instanceof String ? ((String) newValue).trim() : newValue;
         }
     }

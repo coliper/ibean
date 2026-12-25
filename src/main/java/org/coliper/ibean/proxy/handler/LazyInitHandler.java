@@ -20,10 +20,11 @@ import org.coliper.ibean.IBeanTypeMetaInfo;
 import org.coliper.ibean.extension.LazyInit;
 import org.coliper.ibean.extension.LazyInitChild;
 import org.coliper.ibean.extension.LazyInitParent;
-import org.coliper.ibean.proxy.ExtensionHandler;
-import org.coliper.ibean.proxy.ExtensionSupport;
-import org.coliper.ibean.proxy.IBeanContext;
-import org.coliper.ibean.proxy.IBeanFieldAccess;
+import org.coliper.ibean.extension.custom.ExtensionHandler;
+import org.coliper.ibean.extension.custom.ExtensionSupport;
+import org.coliper.ibean.extension.custom.IBeanContext;
+import org.coliper.ibean.extension.custom.IBeanFieldAccess;
+import org.coliper.ibean.extension.custom.StatefulExtensionHandler;
 import org.coliper.ibean.proxy.ProxyIBeanFactory;
 
 /**
@@ -45,22 +46,22 @@ public class LazyInitHandler extends StatefulExtensionHandler {
     private IBeanFactory factory;
 
     @Override
-    public void onInitStateful(Object proxyInstance, IBeanTypeMetaInfo<?> metaInfo,
+    public void onInitStateful(Object beanInstance, IBeanTypeMetaInfo<?> metaInfo,
             IBeanFactory factory) {
-        super.onInitStateful(proxyInstance, metaInfo, factory);
+        super.onInitStateful(beanInstance, metaInfo, factory);
         this.factory = factory;
     }
 
     /*
      * (non-Javadoc)
      * 
-     * @see org.coliper.ibean.proxy.handler.StatelessExtendedInterfaceHandler#
-     * interceptGetterCall(org.coliper.ibean.proxy.IBeanContext,
+     * @see org.coliper.ibean.extension.custom.ExtensionHandler#
+     * interceptGetterCall(org.coliper.ibean.extension.custom.IBeanContext,
      * org.coliper.ibean.IBeanFieldMetaInfo, java.lang.Object)
      */
     @Override
     public Object interceptGetterCall(IBeanContext<?> context, IBeanFieldMetaInfo fieldMeta,
-            IBeanFieldAccess bean, Object returnValue, Object proxyInstance) {
+            IBeanFieldAccess bean, Object returnValue, Object beanInstance) {
         if (returnValue == null) {
             Class<?> returnType = fieldMeta.fieldType();
             if (LazyInitChild.class.isAssignableFrom(returnType)) {

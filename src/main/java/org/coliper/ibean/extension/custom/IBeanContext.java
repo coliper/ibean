@@ -12,10 +12,13 @@
  * the License.
  */
 
-package org.coliper.ibean.proxy;
+package org.coliper.ibean.extension.custom;
+
+import static java.util.Objects.requireNonNull;
 
 import org.apache.commons.lang3.builder.ToStringStyle;
 import org.coliper.ibean.BeanStyle;
+import org.coliper.ibean.IBeanFactory;
 import org.coliper.ibean.IBeanTypeMetaInfo;
 
 /**
@@ -30,32 +33,40 @@ import org.coliper.ibean.IBeanTypeMetaInfo;
  * @author alex@coliper.org
  */
 public class IBeanContext<T> {
-    private final ProxyIBeanFactory beanFactory;
+    private final IBeanFactory beanFactory;
     private final IBeanTypeMetaInfo<T> metaInfo;
     private final ToStringStyle toStringStyle;
     private final BeanStyle beanStyle;
-    private final BeanStyleHandler beanStyleHandler;
 
     /**
-     * Internal constructor as only created by the framework itself.
+     * Creates a new context. Contexts are created by the bean factories, not
+     * by applications or handlers.
+     *
+     * @param beanFactory
+     *            the factory that creates the beans
+     * @param metaInfo
+     *            meta information about the bean type
+     * @param toStringStyle
+     *            the style used in {@link Object#toString()} of the beans
+     * @param beanStyle
+     *            the bean style of the bean type
      */
-    IBeanContext(ProxyIBeanFactory beanFactory, IBeanTypeMetaInfo<T> metaInfo,
-            ToStringStyle toStringStyle, BeanStyle beanStyle, BeanStyleHandler beanStyleHandler) {
-        this.beanFactory = beanFactory;
-        this.metaInfo = metaInfo;
-        this.toStringStyle = toStringStyle;
-        this.beanStyle = beanStyle;
-        this.beanStyleHandler = beanStyleHandler;
+    public IBeanContext(IBeanFactory beanFactory, IBeanTypeMetaInfo<T> metaInfo,
+            ToStringStyle toStringStyle, BeanStyle beanStyle) {
+        this.beanFactory = requireNonNull(beanFactory, "beanFactory");
+        this.metaInfo = requireNonNull(metaInfo, "metaInfo");
+        this.toStringStyle = requireNonNull(toStringStyle, "toStringStyle");
+        this.beanStyle = requireNonNull(beanStyle, "beanStyle");
     }
 
     /**
      * Provides the factory that created the IBean. Especially useful if the
      * {@link ExtensionHandler} itself needs to create other IBeans.
-     * 
+     *
      * @return the factory which is handling the method call this context
      *         relates to
      */
-    public ProxyIBeanFactory beanFactory() {
+    public IBeanFactory beanFactory() {
         return this.beanFactory;
     }
 
@@ -84,16 +95,6 @@ public class IBeanContext<T> {
      */
     public BeanStyle beanStyle() {
         return beanStyle;
-    }
-
-    /**
-     * Provides the {@link BeanStyleHandler} used by the bean factory to deal
-     * with the given <code>BeanStyle</code>.
-     * 
-     * @return the factory specific handler for the given bean style
-     */
-    public BeanStyleHandler beanStyleHandler() {
-        return beanStyleHandler;
     }
 
 }

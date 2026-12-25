@@ -32,6 +32,8 @@ import org.apache.commons.lang3.ClassUtils;
 import org.apache.commons.lang3.SystemUtils;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.coliper.ibean.IBeanFieldMetaInfo;
+import org.coliper.ibean.extension.custom.IBeanContext;
+import org.coliper.ibean.extension.custom.IBeanFieldAccess;
 import org.coliper.ibean.util.CycleGuard;
 import org.coliper.ibean.util.ReflectionUtil;
 
@@ -63,13 +65,17 @@ class ProxyIBean<T> implements InvocationHandler, IBeanFieldAccess {
     // protected by CycleGuard.
 
     private final IBeanContext<T> context;
+    private final BeanStyleHandler beanStyleHandler;
     private final ExtensionHandlerDispatcher extendedInterfaceHandler;
     private final Object[] beanValues;
 
-    ProxyIBean(IBeanContext<T> context, ExtensionHandlerDispatcher handler) {
+    ProxyIBean(IBeanContext<T> context, BeanStyleHandler beanStyleHandler,
+            ExtensionHandlerDispatcher handler) {
         requireNonNull(context, "context");
+        requireNonNull(beanStyleHandler, "beanStyleHandler");
         requireNonNull(handler, "handler");
         this.context = context;
+        this.beanStyleHandler = beanStyleHandler;
         this.extendedInterfaceHandler = handler;
         this.beanValues = initBeanValues(context);
     }
@@ -307,7 +313,7 @@ class ProxyIBean<T> implements InvocationHandler, IBeanFieldAccess {
         Object modifiedValue = this.extendedInterfaceHandler.interceptGetterCall(this.context,
                 fieldMeta, this, originalValue, proxy);
         if (this.isFieldTypeDifferentToGetterReturnType(fieldMeta)) {
-            modifiedValue = this.context.beanStyleHandler().convertReturnValueOfGetterCall(
+            modifiedValue = this.beanStyleHandler.convertReturnValueOfGetterCall(
                     fieldMeta.getterMethod().getReturnType(), modifiedValue);
         }
         return modifiedValue;
@@ -322,7 +328,7 @@ class ProxyIBean<T> implements InvocationHandler, IBeanFieldAccess {
                 .interceptSetterCall(this.context, fieldMeta, newValue, proxy);
         this.setFieldValue(fieldMeta, modifiedValueByHandler);
         if (fieldMeta.setterMethod().getReturnType() != void.class) {
-            return this.context.beanStyleHandler().createReturnValueForSetterCall(proxy,
+            return this.beanStyleHandler.createReturnValueForSetterCall(proxy,
                     fieldMeta.setterMethod(), newValue);
         }
         return null; // for void return type
@@ -330,7 +336,7 @@ class ProxyIBean<T> implements InvocationHandler, IBeanFieldAccess {
 
     /*
      * @see
-     * org.coliper.ibean.proxy.IBeanFieldAccess#setFieldValue(java.lang.String,
+     * org.coliper.ibean.extension.custom.IBeanFieldAccess#setFieldValue(java.lang.String,
      * java.lang.Object)
      */
     @Override
@@ -344,7 +350,7 @@ class ProxyIBean<T> implements InvocationHandler, IBeanFieldAccess {
 
     /*
      * @see
-     * org.coliper.ibean.proxy.IBeanFieldAccess#getFieldValue(java.lang.String)
+     * org.coliper.ibean.extension.custom.IBeanFieldAccess#getFieldValue(java.lang.String)
      */
     @Override
     public Object getFieldValue(String fieldName) {
@@ -357,7 +363,7 @@ class ProxyIBean<T> implements InvocationHandler, IBeanFieldAccess {
 
     /*
      * @see
-     * org.coliper.ibean.proxy.IBeanFieldAccess#setFieldValue(org.coliper.ibean.
+     * org.coliper.ibean.extension.custom.IBeanFieldAccess#setFieldValue(org.coliper.ibean.
      * IBeanFieldMetaInfo, java.lang.Object)
      */
     @Override
@@ -371,7 +377,7 @@ class ProxyIBean<T> implements InvocationHandler, IBeanFieldAccess {
 
     /*
      * @see
-     * org.coliper.ibean.proxy.IBeanFieldAccess#getFieldValue(org.coliper.ibean.
+     * org.coliper.ibean.extension.custom.IBeanFieldAccess#getFieldValue(org.coliper.ibean.
      * IBeanFieldMetaInfo)
      */
     @Override

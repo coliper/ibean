@@ -14,7 +14,7 @@ import com.palantir.javapoet.TypeSpec;
 /**
  * Generates the code that implements an extension interface in beans of
  * {@link CodegenIBeanFactory}. It is the counterpart of
- * {@link org.coliper.ibean.proxy.ExtensionHandler} for
+ * {@link org.coliper.ibean.extension.custom.ExtensionHandler} for
  * {@link org.coliper.ibean.proxy.ProxyIBeanFactory}. The generators of the
  * built-in extension interfaces are found in package
  * {@link org.coliper.ibean.codegen.extension}.
