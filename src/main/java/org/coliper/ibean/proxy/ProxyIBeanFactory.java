@@ -54,13 +54,12 @@ import com.google.common.collect.ImmutableList;
  * {@link Proxy}). Every getter and setter call goes through an invocation
  * handler, so beans are slower than those of the default factory
  * {@link org.coliper.ibean.codegen.CodegenIBeanFactory}. On the other hand this
- * factory needs no runtime compilation. It is used
- * <ul>
- * <li>as fallback of the default factory in {@link IBean} where runtime
- * compilation is not possible, for example in a GraalVM native image, and</li>
- * <li>for custom extension interfaces, which are currently only supported by
- * this factory (see {@link org.coliper.ibean.extension.custom.ExtensionHandler}).</li>
- * </ul>
+ * factory needs no runtime compilation. It is used as fallback of the default
+ * factory in {@link IBean} where runtime compilation is not possible, for
+ * example in a GraalVM native image. It supports the same bean styles and
+ * extension interfaces, including custom ones (see
+ * {@link org.coliper.ibean.extension.custom.ExtensionHandler}).
+ * <p>
  * Factories are created with a {@link Builder}:
  *
  * <pre>
@@ -69,7 +68,7 @@ import com.google.common.collect.ImmutableList;
  *         .withBeanStyle(BeanStyle.MODERN)
  *         .withToStringStyle(ToStringStyle.JSON_STYLE)
  *         .withDefaultInterfaceSupport()
- *         .withInterfaceSupport(new ExtensionSupport(Trimmed.class, TrimmedHandler.class, false))
+ *         .withInterfaceSupport(new ExtensionSupport(Trimmed.class, TrimmedHandler.class))
  *         .build();
  * </code>
  * </pre>
@@ -291,7 +290,7 @@ public class ProxyIBeanFactory implements IBeanFactory {
          * <code>
          * ProxyIBeanFactory factory = ProxyIBeanFactory.builder()
          *         .withDefaultInterfaceSupport()
-         *         .withInterfaceSupport(new ExtensionSupport(Trimmed.class, TrimmedHandler.class, false))
+         *         .withInterfaceSupport(new ExtensionSupport(Trimmed.class, TrimmedHandler.class))
          *         .build();
          * </code>
          * </pre>

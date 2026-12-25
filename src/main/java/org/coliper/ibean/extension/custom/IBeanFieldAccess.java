@@ -22,10 +22,13 @@ import org.coliper.ibean.IBeanFieldMetaInfo;
  * {@link ExtensionHandler#handleExtendedInterfaceCall(IBeanContext, IBeanFieldAccess, Object, java.lang.reflect.Method, Object[])}.
  * Accessing fields this way bypasses getters, setters and all handlers.
  * <p>
- * Values are neither converted nor type checked. They need to be of the field
- * type, respectively of its wrapper type for primitive fields. A value of
- * another type, for example an {@code Integer} for a {@code long} field, leads
- * to a {@link ClassCastException} when the field is read by its getter.
+ * Values are not converted. They need to be of the field type, respectively of
+ * its wrapper type for primitive fields. A value of another type, for example
+ * an {@code Integer} for a {@code long} field, leads to a
+ * {@link ClassCastException}: with
+ * {@link org.coliper.ibean.codegen.CodegenIBeanFactory} when the field is set,
+ * with {@link org.coliper.ibean.proxy.ProxyIBeanFactory} only when the field is
+ * read by its getter.
  *
  * @author alex@coliper.org
  */

@@ -19,8 +19,12 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -28,6 +32,7 @@ import org.coliper.ibean.BeanStyle;
 import org.coliper.ibean.IBeanFactory;
 import org.coliper.ibean.IBeanFieldMetaInfo;
 import org.coliper.ibean.IBeanTypeMetaInfo;
+import org.coliper.ibean.extension.CloneableBean;
 import org.coliper.ibean.extension.custom.ExtensionSupport;
 import org.coliper.ibean.extension.custom.IBeanContext;
 import org.coliper.ibean.extension.custom.IBeanFieldAccess;
@@ -49,7 +54,9 @@ import org.junit.Test;
  * directly.</li>
  * <li>{@link AccessCounting} with the stateful {@link AccessCountingHandler}:
  * counts and logs getter and setter calls, can mask fields in getters and
- * append a suffix to strings in setters, all per bean.</li>
+ * append a suffix to strings in setters, all per bean. The suffix is part of
+ * {@code equals()} and {@code hashCode()}, the number of setter calls and the
+ * suffix are part of {@code toString()}.</li>
  * </ul>
  * Both are registered in this order, so {@link TextNormalizerHandler}
  * intercepts before {@link AccessCountingHandler}.
@@ -73,6 +80,10 @@ public abstract class AbstractCustomExtensionTest extends AbstractFactoryTest {
 
         Object rawValueOf(String fieldName);
 
+        Object rawValueAt(int ordinal);
+
+        boolean hasText(String fieldName);
+
         void setRawValue(String fieldName, Object value);
 
         void clearTexts();
@@ -89,7 +100,7 @@ public abstract class AbstractCustomExtensionTest extends AbstractFactoryTest {
     public static class TextNormalizerHandler extends StatelessExtensionHandler {
 
         public static final ExtensionSupport SUPPORT =
-                new ExtensionSupport(TextNormalizer.class, TextNormalizerHandler.class, false);
+                new ExtensionSupport(TextNormalizer.class, TextNormalizerHandler.class);
 
         private static boolean isTextField(IBeanFieldMetaInfo fieldMeta) {
             return fieldMeta.fieldType() == String.class;
@@ -104,6 +115,11 @@ public abstract class AbstractCustomExtensionTest extends AbstractFactoryTest {
                 return (int) fields.stream().filter(f -> bean.getFieldValue(f) != null).count();
             case "rawValueOf":
                 return bean.getFieldValue((String) params[0]);
+            case "rawValueAt":
+                return bean.getFieldValue(fields.get((Integer) params[0]));
+            case "hasText":
+                final Object text = bean.getFieldValue((String) params[0]);
+                return text instanceof String && !((String) text).isEmpty();
             case "setRawValue":
                 bean.setFieldValue((String) params[0], params[1]);
                 return null;
@@ -194,7 +210,7 @@ public abstract class AbstractCustomExtensionTest extends AbstractFactoryTest {
             implements AccessCounting {
 
         public static final ExtensionSupport SUPPORT =
-                new ExtensionSupport(AccessCounting.class, AccessCountingHandler.class, true);
+                new ExtensionSupport(AccessCounting.class, AccessCountingHandler.class);
 
         private int getterCalls = 0;
         private int setterCalls = 0;
@@ -285,6 +301,19 @@ public abstract class AbstractCustomExtensionTest extends AbstractFactoryTest {
         public Object accessCountingHandler() {
             return this;
         }
+
+        @Override
+        public Map<String, Object> fieldValuesForEquals() {
+            return Map.of("suffix", this.suffix);
+        }
+
+        @Override
+        public Map<String, Object> fieldValuesForToString() {
+            final Map<String, Object> values = new LinkedHashMap<>();
+            values.put("setterCalls", this.setterCalls);
+            values.put("suffix", this.suffix);
+            return Collections.unmodifiableMap(values);
+        }
     }
 
     /**
@@ -299,7 +328,7 @@ public abstract class AbstractCustomExtensionTest extends AbstractFactoryTest {
             implements AccessCountingExt {
 
         public static final ExtensionSupport SUPPORT =
-                new ExtensionSupport(AccessCountingExt.class, AccessCountingExtHandler.class, true);
+                new ExtensionSupport(AccessCountingExt.class, AccessCountingExtHandler.class);
 
         @Override
         public int totalCalls() {
@@ -319,6 +348,12 @@ public abstract class AbstractCustomExtensionTest extends AbstractFactoryTest {
         void setComment(String comment);
         int getAge();
         void setAge(int age);
+        double getScore();
+        void setScore(double score);
+        boolean isActive();
+        void setActive(boolean active);
+        String[] getTags();
+        void setTags(String[] tags);
       //@formatter:on
     }
 
@@ -354,6 +389,31 @@ public abstract class AbstractCustomExtensionTest extends AbstractFactoryTest {
       //@formatter:on
     }
 
+    public static interface CloneableExtBean
+            extends CloneableBean<CloneableExtBean>, TextNormalizer, AccessCounting {
+      //@formatter:off
+        String getName();
+        void setName(String name);
+        List<String> getItems();
+        void setItems(List<String> items);
+      //@formatter:on
+    }
+
+    public static interface CustomEqualsBean extends AccessCounting {
+      //@formatter:off
+        String getName();
+        void setName(String name);
+      //@formatter:on
+
+        default boolean _equals(CustomEqualsBean other) {
+            return Objects.equals(this.getName(), other.getName());
+        }
+
+        default int _hashCode() {
+            return Objects.hashCode(this.getName());
+        }
+    }
+
     public static interface ExtBean extends AccessCountingExt {
       //@formatter:off
         String getName();
@@ -385,9 +445,9 @@ public abstract class AbstractCustomExtensionTest extends AbstractFactoryTest {
     @Test
     public void testStatelessMethodReadingFields() {
         ClassicBean bean = this.factoryClassic.create(ClassicBean.class);
-        assertThat(bean.countNonNullFields()).isEqualTo(1); // primitive age
+        assertThat(bean.countNonNullFields()).isEqualTo(3); // primitives age, score, active
         bean.setName("Bob");
-        assertThat(bean.countNonNullFields()).isEqualTo(2);
+        assertThat(bean.countNonNullFields()).isEqualTo(4);
         assertThat(bean.rawValueOf("name")).isEqualTo("Bob");
         assertThat(bean.rawValueOf("age")).isEqualTo(0);
     }
@@ -677,6 +737,105 @@ public abstract class AbstractCustomExtensionTest extends AbstractFactoryTest {
     }
 
     // ---------------------------------------------------------------------
+    // stateful extension: equals(), hashCode() and toString()
+    // ---------------------------------------------------------------------
+
+    @Test
+    public void testStatefulStateInToString() {
+        StatefulOnlyBean bean = this.factoryClassic.create(StatefulOnlyBean.class);
+        assertThat(bean.toString()).endsWith("StatefulOnlyBean[name=<null>,setterCalls=0,suffix=]");
+        bean.appendToTexts("!");
+        bean.setName("Bob");
+        assertThat(bean.toString()).endsWith("StatefulOnlyBean[name=Bob!,setterCalls=1,suffix=!]");
+    }
+
+    @Test
+    public void testStatefulStateInToStringFollowsAllFields() {
+        ClassicBean bean = this.factoryClassic.create(ClassicBean.class);
+        bean.setName("Bob");
+        bean.setAge(7);
+        // the stateless TextNormalizer adds nothing, AccessCounting adds its
+        // values after the fields
+        assertThat(bean.toString()).contains("name=Bob").contains("age=7")
+                .endsWith(",setterCalls=2,suffix=]");
+    }
+
+    @Test
+    public void testStatelessExtensionDoesNotAffectObjectMethods() {
+        StatelessOnlyBean bean1 = this.factoryClassic.create(StatelessOnlyBean.class);
+        StatelessOnlyBean bean2 = this.factoryClassic.create(StatelessOnlyBean.class);
+        bean1.setName("Bob");
+        bean2.setName(" Bob ");
+        assertThat(bean1.toString()).endsWith("StatelessOnlyBean[name=Bob]");
+        assertThat(bean1).isEqualTo(bean2);
+        assertThat(bean1.hashCode()).isEqualTo(bean2.hashCode());
+    }
+
+    @Test
+    public void testStatefulStateNotForEqualsIsIgnored() {
+        StatefulOnlyBean bean1 = this.factoryClassic.create(StatefulOnlyBean.class);
+        StatefulOnlyBean bean2 = this.factoryClassic.create(StatefulOnlyBean.class);
+        bean1.setName("Bob");
+        bean2.setName("Joe");
+        bean2.setName("Bob");
+        // setterCalls differ (1 and 2), but are only part of toString()
+        assertThat(bean1.toString()).isNotEqualTo(bean2.toString());
+        assertThat(bean1).isEqualTo(bean2);
+        assertThat(bean2).isEqualTo(bean1);
+        assertThat(bean1.hashCode()).isEqualTo(bean2.hashCode());
+    }
+
+    @Test
+    public void testStatefulStateInEqualsAndHashCode() {
+        StatefulOnlyBean bean1 = this.factoryClassic.create(StatefulOnlyBean.class);
+        StatefulOnlyBean bean2 = this.factoryClassic.create(StatefulOnlyBean.class);
+        bean1.setName("Bob");
+        bean2.setName("Bob");
+        final int hashCodeWithoutSuffix = bean1.hashCode();
+
+        // same field values, but different suffix
+        bean1.appendToTexts("!");
+        assertThat(bean1.getName()).isEqualTo(bean2.getName());
+        assertThat(bean1).isNotEqualTo(bean2);
+        assertThat(bean2).isNotEqualTo(bean1);
+        assertThat(bean1.hashCode()).isNotEqualTo(hashCodeWithoutSuffix);
+        assertThat(bean1.hashCode()).isNotEqualTo(bean2.hashCode());
+
+        bean2.appendToTexts("!");
+        assertThat(bean1).isEqualTo(bean2);
+        assertThat(bean1.hashCode()).isEqualTo(bean2.hashCode());
+
+        // same suffix, but different field values
+        bean2.setName("Joe");
+        assertThat(bean1).isNotEqualTo(bean2);
+    }
+
+    @Test
+    public void testStatefulStateIgnoredWithCustomEquals() {
+        CustomEqualsBean bean1 = this.factoryClassic.create(CustomEqualsBean.class);
+        CustomEqualsBean bean2 = this.factoryClassic.create(CustomEqualsBean.class);
+        bean1.setName("Bob");
+        bean2.setName("Bob");
+        bean1.appendToTexts("!");
+        assertThat(bean1).isEqualTo(bean2);
+        assertThat(bean1.hashCode()).isEqualTo(bean2.hashCode());
+        // toString() has no custom variant and contains the handler data
+        assertThat(bean1.toString()).endsWith("CustomEqualsBean[name=Bob,setterCalls=1,suffix=!]");
+    }
+
+    @Test
+    public void testCloneWithOtherStatefulStateIsNotEqual() {
+        CloneableExtBean bean = this.factoryClassic.create(CloneableExtBean.class);
+        bean.setName("Bob");
+        assertThat(bean.clone()).isEqualTo(bean);
+        // the clone gets a new handler without suffix
+        bean.appendToTexts("!");
+        CloneableExtBean clone = bean.clone();
+        assertThat(clone.getName()).isEqualTo(bean.getName());
+        assertThat(clone).isNotEqualTo(bean);
+    }
+
+    // ---------------------------------------------------------------------
     // modern bean style
     // ---------------------------------------------------------------------
 
@@ -718,6 +877,96 @@ public abstract class AbstractCustomExtensionTest extends AbstractFactoryTest {
         bean.assertNoEmptyTexts();
         assertThat(bean.initializedBean()).isSameAs(bean);
         assertThat(bean.creatingFactory()).isSameAs(this.factoryModern);
+    }
+
+    // ---------------------------------------------------------------------
+    // field types
+    // ---------------------------------------------------------------------
+
+    @Test
+    public void testInterceptionOfPrimitiveAndArrayFields() {
+        ClassicBean bean = this.factoryClassic.create(ClassicBean.class);
+        final String[] tags = { "a", "b" };
+        bean.setScore(1.5);
+        bean.setActive(true);
+        bean.setTags(tags);
+        assertThat(bean.setterLog()).containsExactly("score=1.5", "active=true",
+                "tags=" + tags);
+        assertThat(bean.getScore()).isEqualTo(1.5);
+        assertThat(bean.isActive()).isTrue();
+        assertThat(bean.getTags()).isSameAs(tags);
+        assertThat(bean.lastGetterValueSeen()).isSameAs(tags);
+        assertThat(bean.getterCalls()).isEqualTo(3);
+    }
+
+    @Test
+    public void testFieldAccessOfPrimitiveAndArrayFields() {
+        ClassicBean bean = this.factoryClassic.create(ClassicBean.class);
+        final String[] tags = { "a" };
+        bean.setRawValue("score", 2.5);
+        bean.setRawValue("active", true);
+        bean.setRawValue("tags", tags);
+        assertThat(bean.getScore()).isEqualTo(2.5);
+        assertThat(bean.isActive()).isTrue();
+        assertThat(bean.getTags()).isSameAs(tags);
+        assertThat(bean.rawValueOf("score")).isEqualTo(2.5);
+        assertThat(bean.rawValueOf("active")).isEqualTo(Boolean.TRUE);
+        assertThat(bean.setterCalls()).isZero();
+    }
+
+    @Test
+    public void testFieldAccessWithFieldMeta() {
+        ClassicBean bean = this.factoryClassic.create(ClassicBean.class);
+        bean.setName("Bob");
+        bean.setAge(12);
+        bean.setScore(0.5);
+        final List<Object> values = new ArrayList<>();
+        for (int i = 0; i < 6; i++) {
+            values.add(bean.rawValueAt(i));
+        }
+        assertThat(values).containsExactlyInAnyOrder("Bob", null, 12, 0.5, false, null);
+    }
+
+    @Test
+    public void testExtensionMethodWithPrimitiveReturnType() {
+        ClassicBean bean = this.factoryClassic.create(ClassicBean.class);
+        assertThat(bean.hasText("name")).isFalse();
+        bean.setName("Bob");
+        assertThat(bean.hasText("name")).isTrue();
+    }
+
+    // ---------------------------------------------------------------------
+    // cloning
+    // ---------------------------------------------------------------------
+
+    @Test
+    public void testCloneGetsOwnStatefulHandler() {
+        CloneableExtBean bean = this.factoryClassic.create(CloneableExtBean.class);
+        bean.appendToTexts("!");
+        bean.setName("Bob");
+        CloneableExtBean clone = bean.clone();
+        assertThat(clone.getName()).isEqualTo("Bob!");
+        assertThat(clone.accessCountingHandler()).isNotSameAs(bean.accessCountingHandler());
+        assertThat(clone.initializedBean()).isSameAs(clone);
+        assertThat(clone.setterCalls()).isZero();
+        assertThat(clone.textNormalizerHandler()).isSameAs(bean.textNormalizerHandler());
+        // the clone has its own handler state: no suffix
+        clone.setName(" Joe ");
+        assertThat(clone.getName()).isEqualTo("Joe");
+        assertThat(clone.setterLog()).containsExactly("name=Joe");
+        assertThat(bean.getName()).isEqualTo("Bob!");
+        assertThat(bean.setterCalls()).isEqualTo(1);
+    }
+
+    @Test
+    public void testDeepCloneGetsOwnStatefulHandler() {
+        CloneableExtBean bean = this.factoryClassic.create(CloneableExtBean.class);
+        bean.setItems(new ArrayList<>(List.of("x")));
+        CloneableExtBean clone = bean.deepClone();
+        assertThat(clone.getItems()).containsExactly("x").isNotSameAs(bean.getItems());
+        assertThat(clone.accessCountingHandler()).isNotSameAs(bean.accessCountingHandler());
+        assertThat(clone.initializedBean()).isSameAs(clone);
+        assertThat(clone.getterCalls()).isEqualTo(1);
     }
 
     // ---------------------------------------------------------------------

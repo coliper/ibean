@@ -46,7 +46,7 @@ public class ModificationAwareHandler extends StatefulExtensionHandler
      * {@link ProxyIBeanFactory.Builder#withInterfaceSupport(ExtensionSupport)}.
      */
     public static final ExtensionSupport SUPPORT = new ExtensionSupport(ModificationAwareExt.class,
-            ModificationAwareHandler.class, true/* stateful */);
+            ModificationAwareHandler.class);
 
     private boolean modified = false;
     private boolean[] fieldModified = null;

@@ -66,15 +66,26 @@ class HashCodeMethodCodeGenerator {
     }
 
     private CodeBlock createHashCalculationBlock() {
-        final StringBuilder statement = new StringBuilder("return new $T()");
+        // names are always passed as arguments, never as part of the format
+        // string, as they may contain '$' (for example "_price$S")
+        final CodeBlock.Builder fieldsHashCode = CodeBlock.builder();
+        fieldsHashCode.add("new $T()", HashCodeBuilder.class);
         Collection<String> fields = this.codeElements.fieldNames();
         for (String field : fields) {
-            statement.append("$Z.append(").append(field).append(")");
+            fieldsHashCode.add("$Z.append($N)", field);
         }
-        statement.append("$Z.toHashCode()");
+        fieldsHashCode.add("$Z.toHashCode()");
+        final CodeBlock statement;
+        if (this.codeElements.hasCustomExtensions()) {
+            // the data of stateful custom extension handlers is combined with
+            // the hash code of the fields
+            statement = CodeBlock.of("return this.$N.extensionStateHashCode($L)",
+                    CommonCodeSnippets.CUSTOM_EXTENSIONS_FIELD_NAME, fieldsHashCode.build());
+        } else {
+            statement = CodeBlock.of("return $L", fieldsHashCode.build());
+        }
         if (!CommonCodeSnippets.needsCycleGuard(this.metaInfo)) {
-            return CodeBlock.builder().addStatement(statement.toString(), HashCodeBuilder.class)
-                    .build();
+            return CodeBlock.builder().addStatement(statement).build();
         }
         return CodeBlock.builder()
                 .beginControlFlow("if (!$T.enter(this, $T.HASH_CODE))", CycleGuard.class,
@@ -82,7 +93,7 @@ class HashCodeMethodCodeGenerator {
                 .addStatement("return $T.HASH_CODE_IF_CYCLE", CycleGuard.class)
                 .endControlFlow()
                 .beginControlFlow("try")
-                .addStatement(statement.toString(), HashCodeBuilder.class)
+                .addStatement(statement)
                 .nextControlFlow("finally")
                 .addStatement("$T.exit()", CycleGuard.class)
                 .endControlFlow()

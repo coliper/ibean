@@ -41,7 +41,7 @@ public class FreezableHandler extends StatefulExtensionHandler implements TempFr
      * {@link ProxyIBeanFactory.Builder#withInterfaceSupport(ExtensionSupport)}.
      */
     public static final ExtensionSupport SUPPORT = new ExtensionSupport(TempFreezable.class,
-            FreezableHandler.class, true/* stateful */);
+            FreezableHandler.class);
 
     private boolean frozen = false;
     private Object beanInstance = null;

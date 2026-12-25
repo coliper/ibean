@@ -31,12 +31,27 @@ public class BeanCodeElements {
     private final String beanClassName;
     private final String beanPackageName;
     private final Map<String, String> fieldNameMap;
+    private final boolean hasCustomExtensions;
 
     BeanCodeElements(String beanClassName, String beanPackageName,
-            Map<String, String> fieldNameMap) {
+            Map<String, String> fieldNameMap, boolean hasCustomExtensions) {
         this.beanClassName = beanClassName;
         this.beanPackageName = beanPackageName;
         this.fieldNameMap = ImmutableMap.copyOf(fieldNameMap);
+        this.hasCustomExtensions = hasCustomExtensions;
+    }
+
+    /**
+     * Tells if the bean class has custom extension interfaces. Then it has a
+     * field {@value CommonCodeSnippets#CUSTOM_EXTENSIONS_FIELD_NAME} holding
+     * its {@link CustomExtensionDispatcher}, which needs to be set up for new
+     * instances created by generated code, for example clones, with
+     * {@link CustomExtensionDispatcher#initializeClone(CustomExtensionBean)}.
+     *
+     * @return {@code true} if the bean has custom extension interfaces
+     */
+    public boolean hasCustomExtensions() {
+        return this.hasCustomExtensions;
     }
 
     /**

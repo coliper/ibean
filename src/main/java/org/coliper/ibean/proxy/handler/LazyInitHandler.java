@@ -41,7 +41,7 @@ public class LazyInitHandler extends StatefulExtensionHandler {
      * {@link ProxyIBeanFactory.Builder#withInterfaceSupport(ExtensionSupport)}.
      */
     public static final ExtensionSupport SUPPORT = new ExtensionSupport(LazyInitParent.class,
-            LazyInitHandler.class, true/* stateful */);
+            LazyInitHandler.class);
 
     private IBeanFactory factory;
 

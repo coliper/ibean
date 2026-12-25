@@ -832,17 +832,18 @@ See the API documentation of [`Jackson3ModuleForIBeans`][_Jackson3ModuleForIBean
 Besides the built-in extension interfaces you can create your own, for example to validate
 values in setters, to trim strings or to add your own methods to beans.
 
-### Custom Extensions with the Proxy Based Factory
-
-Currently custom extension interfaces are supported by the proxy based factory
-`ProxyIBeanFactory` (see [Configuring IBean](#configuring-ibean)). The classes needed to define
-a custom extension are found in package
+Custom extension interfaces are supported by both factories, the default compiling
+`CodegenIBeanFactory` and the proxy based `ProxyIBeanFactory` (see
+[Configuring IBean](#configuring-ibean)). As they need to be registered, they cannot be used
+with the factory that `IBean.newOf()` uses by default; configure your own factory instead.
+The classes needed to define a custom extension are found in package
 [`org.coliper.ibean.extension.custom`][_PkgCustomExtensionAPI]. A custom extension consists of
 three parts:
 
 1. the **extension interface**, which may be empty (a marker interface) or declare methods,
-2. an **[`ExtensionHandler`][_ExtensionHandlerAPI]** that implements the behavior. It can
-   implement the methods of the extension interface and intercept getter and setter calls,
+2. an **[`ExtensionHandler`][_ExtensionHandlerAPI]** that implements the behavior, as subclass
+   of either `StatelessExtensionHandler` or `StatefulExtensionHandler`. It can implement the
+   methods of the extension interface and intercept getter and setter calls,
 3. the **registration** of both in the factory with an [`ExtensionSupport`][_ExtensionSupportAPI].
 
 The following example trims all strings that are passed to setters:
@@ -861,12 +862,12 @@ public class TrimmedHandler extends StatelessExtensionHandler {
     }
 }
 
-// 3. registration
-IBeanFactory factory = ProxyIBeanFactory.builder()
+// 3. registration, here in the compiling factory
+IBeanFactory factory = CodegenIBeanFactory.builder()
         .withDefaultInterfaceSupport()
-        .withInterfaceSupport(new ExtensionSupport(Trimmed.class, TrimmedHandler.class,
-                false /* stateless */))
+        .withInterfaceSupport(new ExtensionSupport(Trimmed.class, TrimmedHandler.class))
         .build();
+IBean.setFactory(factory); // optional, to make it the factory of IBean.newOf()
 
 // usage
 public interface Comment extends Trimmed {
@@ -880,17 +881,65 @@ comment.getText();     // "Hello"
 ```
 
 Handlers that need to store data per bean (like `ModificationAware` stores the modification
-flags) extend `StatefulExtensionHandler` and are registered with `true` as third parameter of
-`ExtensionSupport`. Then every bean gets its own handler instance. Handler classes must be
-public and have a public constructor without parameters.
+flags) extend `StatefulExtensionHandler` instead. Then every bean gets its own handler
+instance. Handler classes must be public and have a public constructor without parameters.
+
+By default the data of a stateful handler is not part of `equals()`, `hashCode()` and
+`toString()` of the bean. To include it, the handler overrides `fieldValuesForEquals()`
+(used for `equals()` and `hashCode()`) and `fieldValuesForToString()`. Both return an
+immutable map from names to values. The following handler counts the setter calls of a bean
+and shows the count in `toString()`, without affecting `equals()`:
+
+```Java
+public interface Versioned {
+    int version();
+}
+
+public class VersionedHandler extends StatefulExtensionHandler implements Versioned {
+    private int version = 0;
+
+    @Override
+    public Object interceptSetterCall(IBeanContext<?> context, IBeanFieldMetaInfo fieldMeta,
+            Object newValue, Object beanInstance) {
+        this.version++;
+        return newValue;
+    }
+
+    @Override
+    public int version() {  // called for Versioned.version() of the bean
+        return this.version;
+    }
+
+    @Override
+    public Map<String, Object> fieldValuesForToString() {
+        return Map.of("version", this.version);
+    }
+}
+
+public interface Note extends Versioned {
+    String getText();
+    void setText(String text);
+}
+
+Note note = factory.create(Note.class);  // factory with VersionedHandler registered
+note.setText("Hello");
+note.version();     // 1
+note.toString();    // "Note[text=Hello,version=1]"
+```
+
+The values follow the bean fields in `toString()`. Beans with a custom `_equals()` and
+`_hashCode()` (see [Custom equals() and hashCode()](#custom-equals-and-hashcode)) only use
+these methods, without handler data.
+
+The same handler works with both factories; `ProxyIBeanFactory.builder()` has the same
+`withInterfaceSupport()` method. The handlers are called in the order of their registration.
+In `CodegenIBeanFactory` the built-in extension interfaces always come first, in
+`ProxyIBeanFactory` the registration order applies to them as well. In `CodegenIBeanFactory`
+the generated bean classes call the handlers directly, so getters and setters of beans without
+custom extension interfaces are not affected.
 
 The handlers of the built-in extension interfaces in package
 [`org.coliper.ibean.proxy.handler`][_PkgHandlerAPI] are good examples to start from.
-
-### Custom Extensions with Runtime Compilation
-
-*To be done:* a mechanism for custom extension interfaces in the default, compiling factory
-(`CodegenIBeanFactory`) is planned.
 
 
 ## Configuring IBean
@@ -963,11 +1012,10 @@ analyze problems.
 In a few environments classes cannot be compiled and loaded at runtime, for example in a
 GraalVM native image. There the default factory automatically falls back to
 `ProxyIBeanFactory`, which implements beans with Java dynamic proxies. It supports the same
-bean interfaces, bean styles and built-in extension interfaces.
+bean interfaces, bean styles and extension interfaces, built-in as well as custom ones.
 `CodegenIBeanFactory.isRuntimeCompilationAvailable()` tells you which case applies.
 
-You can also configure the proxy based factory explicitly, which is currently also the way to
-use [custom extension interfaces](#custom-extension-interfaces):
+You can also configure the proxy based factory explicitly:
 
 ```Java
 IBean.setFactory(ProxyIBeanFactory.builder()

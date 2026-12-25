@@ -54,7 +54,7 @@ public class Jackson2SupportHandler extends StatelessExtensionHandler {
      * {@link ProxyIBeanFactory.Builder#withInterfaceSupport(ExtensionSupport)}.
      */
     public static final ExtensionSupport SUPPORT = new ExtensionSupport(Jackson2Support.class,
-            Jackson2SupportHandler.class, false/* stateful */);
+            Jackson2SupportHandler.class);
 
     private static final Method READ_PROPERTY_VALUE_FROM_JSON_PARSER_METHOD =
             ReflectionUtil.lookupFailableInterfaceMethod(Jackson2Support.class,

@@ -105,6 +105,14 @@ class ExtensionHandlerDispatcher {
         return List.copyOf(list);
     }
 
+    /**
+     * @return the handlers of the bean, each exactly once and in registration
+     *         order
+     */
+    List<ExtensionHandler> handlers() {
+        return this.distinctHandlers;
+    }
+
     Object interceptGetterCall(IBeanContext<?> context, IBeanFieldMetaInfo fieldMeta,
             IBeanFieldAccess bean, Object returnValue, Object proxyInstance) {
         Object modifiedReturnValue = returnValue;

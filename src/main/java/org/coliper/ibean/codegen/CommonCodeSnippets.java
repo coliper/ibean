@@ -42,6 +42,12 @@ public abstract class CommonCodeSnippets {
      * Prefix of fields added by {@link ExtensionCodeGenerator}s.
      */
     public static final String EXTENSION_SPECIFIC_FIELD_NAME_PREFIX = "$_";
+    /**
+     * Name of the field holding the {@link CustomExtensionDispatcher} in beans
+     * with custom extension interfaces.
+     */
+    public static final String CUSTOM_EXTENSIONS_FIELD_NAME =
+            EXTENSION_SPECIFIC_FIELD_NAME_PREFIX + "customExtensions";
 
     /**
      * Tells if generated {@code equals()} and {@code hashCode()} of the given

@@ -39,7 +39,7 @@ public class NullSafeHandler extends StatelessExtensionHandler {
      * {@link ProxyIBeanFactory.Builder#withInterfaceSupport(ExtensionSupport)}.
      */
     public static final ExtensionSupport SUPPORT = new ExtensionSupport(NullSafe.class,
-            NullSafeHandler.class, false/* stateful */);
+            NullSafeHandler.class);
 
     /*
      * (non-Javadoc)

@@ -43,7 +43,7 @@ public class CompletableHandler extends StatelessExtensionHandler {
      * {@link ProxyIBeanFactory.Builder#withInterfaceSupport(ExtensionSupport)}.
      */
     public static final ExtensionSupport SUPPORT = new ExtensionSupport(Completable.class,
-            CompletableHandler.class, false/* stateful */);
+            CompletableHandler.class);
 
     private final static Method IS_COMPLETE_METHOD =
             ReflectionUtil.lookupInterfaceMethod(Completable.class, s -> s.isComplete());

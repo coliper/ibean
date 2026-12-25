@@ -22,8 +22,9 @@ import org.coliper.ibean.IBeanFieldMetaInfo;
  * Base class for {@link ExtensionHandler}s that do not store data per bean, like
  * the handler of {@link org.coliper.ibean.extension.NullSafe}. A single
  * instance serves all beans of a factory, so implementations must be thread
- * safe. Such handlers are registered with {@code handlerStateful} set to
- * {@code false} in their {@link ExtensionSupport}.
+ * safe. As a stateless handler has no data of its own per bean, it does not
+ * contribute to {@code equals()}, {@code hashCode()} and {@code toString()} of
+ * the bean.
  * <p>
  * Subclasses override the methods they need:
  * {@link #handleExtendedInterfaceCall(IBeanContext, IBeanFieldAccess, Object, Method, Object[])}
@@ -36,7 +37,7 @@ import org.coliper.ibean.IBeanFieldMetaInfo;
  *
  * @author alex@coliper.org
  */
-public abstract class StatelessExtensionHandler implements ExtensionHandler {
+public abstract non-sealed class StatelessExtensionHandler implements ExtensionHandler {
 
     /**
      * This default implementation always throws an

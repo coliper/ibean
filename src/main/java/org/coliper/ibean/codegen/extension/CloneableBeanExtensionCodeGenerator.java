@@ -111,6 +111,12 @@ public class CloneableBeanExtensionCodeGenerator implements ExtensionCodeGenerat
                 beanCodeElements.beanClassName());
         builder.addStatement("clone.$L = this.$L", CommonCodeSnippets.FACTORY_FIELD_NAME,
                 CommonCodeSnippets.FACTORY_FIELD_NAME);
+        if (beanCodeElements.hasCustomExtensions()) {
+            // new handler instances for the clone, like for a bean created by
+            // the factory
+            builder.addStatement("this.$L.initializeClone(clone)",
+                    CommonCodeSnippets.CUSTOM_EXTENSIONS_FIELD_NAME);
+        }
     }
 
     private static void addDeepCloneCodeForField(final MethodSpec.Builder builder,

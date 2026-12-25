@@ -27,6 +27,7 @@ import java.nio.charset.Charset;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -72,6 +73,9 @@ import org.coliper.ibean.extension.ModificationAware;
 import org.coliper.ibean.extension.ModificationAwareExt;
 import org.coliper.ibean.extension.NullSafe;
 import org.coliper.ibean.extension.TempFreezable;
+import org.coliper.ibean.extension.custom.ExtensionHandler;
+import org.coliper.ibean.extension.custom.ExtensionSupport;
+import org.coliper.ibean.extension.custom.IBeanContext;
 import org.coliper.ibean.proxy.ProxyIBeanFactory;
 import org.coliper.ibean.util.OptionalDependencies;
 
@@ -101,7 +105,10 @@ import com.google.common.collect.ImmutableMap;
  * A new factory supports no extension interfaces unless they are enabled with
  * {@link Builder#withDefaultInterfaceSupport()} or
  * {@link Builder#withBuiltInInterfaceSupport(Class)}. Custom extension
- * interfaces are not supported yet, they need a {@link ProxyIBeanFactory}.
+ * interfaces are added with
+ * {@link Builder#withInterfaceSupport(ExtensionSupport)}. Their handlers (see
+ * {@link ExtensionHandler}) are called from the generated code, so the same
+ * handlers work with this factory and with {@link ProxyIBeanFactory}.
  * <p>
  * The factory needs to compile classes at runtime. This works in any regular
  * JVM, with a JDK as well as with a JRE, but not for example in a GraalVM native
@@ -293,15 +300,18 @@ public class CodegenIBeanFactory implements IBeanFactory {
      * memory only and supports no extension interfaces at all, not even the
      * built-in ones like {@link NullSafe} or {@link Freezable}. They need to be
      * enabled with {@link #withDefaultInterfaceSupport()} or
-     * {@link #withBuiltInInterfaceSupport(Class)}.
+     * {@link #withBuiltInInterfaceSupport(Class)}. Custom extension interfaces
+     * are added with {@link #withInterfaceSupport(ExtensionSupport)}.
      * <p>
-     * For each setting the last call wins.
+     * For each setting the last call wins, except for the extension
+     * interfaces, which accumulate.
      */
     //@formatter:on     
     public static class Builder {
 
         private final Map<Class<?>, ExtensionCodeGenerator> extensionCodeGeneratorMap =
                 new HashMap<>();
+        private final List<ExtensionSupport> customExtensionSupports = new ArrayList<>();
         private String genCodePackageName = "codegen";
         private Function<Class<?>, String> implTypeNameFunc = DEFAULT_TYPE_NAME_BUILDER;
         private BeanStyle beanStyle = BeanStyle.CLASSIC;
@@ -420,14 +430,41 @@ public class CodegenIBeanFactory implements IBeanFactory {
             return this;
         }
 
-        /*
-         * TODO support for custom extension interfaces, similar to
-         * ProxyIBeanFactory.Builder#withInterfaceSupport(ExtensionSupport):
+        //@formatter:off
+        /**
+         * Enables a custom extension interface with its handler. See
+         * {@link ExtensionHandler} for how to implement custom extension
+         * interfaces. The same handlers work with this factory and with
+         * {@link ProxyIBeanFactory}.
+         * <pre>
+         * <code>
+         * CodegenIBeanFactory factory = CodegenIBeanFactory.builder()
+         *         .withDefaultInterfaceSupport()
+         *         .withInterfaceSupport(new ExtensionSupport(Trimmed.class, TrimmedHandler.class))
+         *         .build();
+         * </code>
+         * </pre>
+         * Unlike the other settings, custom extension interfaces accumulate:
+         * each call adds one. If several handlers apply to a bean, they
+         * intercept getter and setter calls in the order in which they were
+         * added, after the built-in extension interfaces.
+         * <p>
+         * An interface can only be supported by one extension. {@link #build()}
+         * fails if an extension interface or one of its super interfaces is
+         * also supported by another custom extension or by an enabled built-in
+         * one.
          *
-         * public Builder withInterfaceSupport(ExtensionSupport support) {
-         * checkNotNull(support, "support"); this.interfaceSupport.add(support);
-         * return this; }
+         * @param support
+         *            the extension interface together with its handler
+         * @return the {@code Builder} instance itself to enable chained calls
+         * @see ExtensionSupport
          */
+        //@formatter:on
+        public Builder withInterfaceSupport(ExtensionSupport support) {
+            checkNotNull(support, "support");
+            this.customExtensionSupports.add(support);
+            return this;
+        }
 
         /**
          * Enables all built-in extension interfaces of package
@@ -487,9 +524,22 @@ public class CodegenIBeanFactory implements IBeanFactory {
          * prohibited in future versions.
          *
          * @return the newly created factory
+         * @throws IllegalStateException
+         *             if an interface is supported by more than one extension,
+         *             see {@link #withInterfaceSupport(ExtensionSupport)}
          */
         public CodegenIBeanFactory build() {
-            return new CodegenIBeanFactory(this.extensionCodeGeneratorMap, this.genCodePackageName,
+            final Set<Class<?>> supportedInterfaces =
+                    new HashSet<>(this.extensionCodeGeneratorMap.keySet());
+            for (ExtensionSupport support : this.customExtensionSupports) {
+                for (Class<?> intf : support.supportedInterfaceAndSuperInterfaces()) {
+                    checkState(supportedInterfaces.add(intf),
+                            "interface %s is supported by more than one extension",
+                            intf.getName());
+                }
+            }
+            return new CodegenIBeanFactory(new HashMap<>(this.extensionCodeGeneratorMap),
+                    List.copyOf(this.customExtensionSupports), this.genCodePackageName,
                     this.implTypeNameFunc, this.beanStyle, this.toStringStyle,
                     this.beanStyleHandler, this.sourceDirectory, this.sourceCharset);
         }
@@ -524,10 +574,29 @@ public class CodegenIBeanFactory implements IBeanFactory {
     // Compiling class loaders, one per class loader of the bean interfaces.
     private final Map<ClassLoader, JavaSourceClassLoader> compilingClassLoaders =
             new ConcurrentHashMap<>();
+    /*
+     * The generated class of a bean type, together with its custom extension
+     * setup, which is null if no custom extension applies to the bean type.
+     */
+    private static final class BeanImplementation {
+        final Class<?> type;
+        final CustomExtensionTypeSetup customExtensionSetup;
+
+        BeanImplementation(Class<?> type, CustomExtensionTypeSetup customExtensionSetup) {
+            this.type = type;
+            this.customExtensionSetup = customExtensionSetup;
+        }
+    }
+
     private final ResourceFinder resourceFinder;
-    private final Map<Class<?>, Class<?>> implementationTypeMap = new ConcurrentHashMap<>();
+    private final Map<Class<?>, BeanImplementation> implementationTypeMap =
+            new ConcurrentHashMap<>();
     private final ResourceCreator resourceCreator;
     private final Map<Class<?>, ExtensionCodeGenerator> extensionCodeGeneratorMap;
+    private final List<ExtensionSupport> customExtensionSupports;
+    // the shared handler instances of the stateless custom extensions
+    private final Map<ExtensionSupport, ExtensionHandler> statelessHandlers = new HashMap<>();
+    private final List<Class<?>> extensionInterfaces;
     private final String genCodePackageName;
     private final Function<Class<?>, String> implTypeNameFunc;
     private final BeanStyle beanStyle;
@@ -536,11 +605,9 @@ public class CodegenIBeanFactory implements IBeanFactory {
     private final Charset sourceCharset;
     private final boolean removeCodeAfterCompilation;
 
-    /**
-     * @param beanClassLoader
-     */
     CodegenIBeanFactory(Map<Class<?>, ExtensionCodeGenerator> extensionCodeGeneratorMap,
-            String genCodePackageName, Function<Class<?>, String> implTypeNameFunc,
+            List<ExtensionSupport> customExtensionSupports, String genCodePackageName,
+            Function<Class<?>, String> implTypeNameFunc,
             BeanStyle beanStyle, ToStringStyle toStringStyle,
             BeanStyleSpecificCodeGenerator beanStyleHandler, File sourceDirectory,
             Charset sourceCharset) {
@@ -575,6 +642,16 @@ public class CodegenIBeanFactory implements IBeanFactory {
         }
         this.resourceFinder = resourceFinder;
         this.extensionCodeGeneratorMap = extensionCodeGeneratorMap;
+        this.customExtensionSupports = customExtensionSupports;
+        final List<Class<?>> extensionInterfaces =
+                new ArrayList<>(extensionCodeGeneratorMap.keySet());
+        for (ExtensionSupport support : customExtensionSupports) {
+            extensionInterfaces.addAll(support.supportedInterfaceAndSuperInterfaces());
+            if (!support.handlerStateful()) {
+                this.statelessHandlers.put(support, CustomExtensionTypeSetup.newHandler(support));
+            }
+        }
+        this.extensionInterfaces = List.copyOf(extensionInterfaces);
         this.genCodePackageName = genCodePackageName;
         this.implTypeNameFunc = implTypeNameFunc;
         this.beanStyle = beanStyle;
@@ -590,16 +667,19 @@ public class CodegenIBeanFactory implements IBeanFactory {
     @Override
     public <T> T create(Class<T> beanType) throws InvalidIBeanTypeException {
         checkNotNull(beanType, "beanType");
-        Class<?> implementationType = this.implementationTypeMap.computeIfAbsent(beanType,
-                this::createIBeanImplementation);
+        final BeanImplementation implementation = this.implementationTypeMap
+                .computeIfAbsent(beanType, this::createIBeanImplementation);
 
         T bean;
         try {
-            bean = beanType.cast(implementationType.getDeclaredConstructor().newInstance());
+            bean = beanType.cast(implementation.type.getDeclaredConstructor().newInstance());
             FieldUtils.writeDeclaredField(bean, CommonCodeSnippets.FACTORY_FIELD_NAME, this);
         } catch (InstantiationException | IllegalAccessException | InvocationTargetException
                 | NoSuchMethodException e) {
             throw new InvalidIBeanTypeException(beanType, e.toString());
+        }
+        if (implementation.customExtensionSetup != null) {
+            implementation.customExtensionSetup.initialize((CustomExtensionBean) bean);
         }
 
         return bean;
@@ -609,18 +689,24 @@ public class CodegenIBeanFactory implements IBeanFactory {
         return this.implTypeNameFunc.apply(beanType);
     }
 
-    private Class<?> createIBeanImplementation(Class<?> beanInterfaceType) {
+    private BeanImplementation createIBeanImplementation(Class<?> beanInterfaceType) {
         final String implementationClassName =
                 this.createImplementationClassName(beanInterfaceType);
         final String fullImplementationClassName =
                 this.genCodePackageName + "." + implementationClassName;
+        final IBeanTypeMetaInfo<?> meta = new IBeanMetaInfoParser().parse(beanInterfaceType,
+                this.beanStyle, this.extensionInterfaces);
+        final CustomExtensionTypeSetup customExtensionSetup =
+                CustomExtensionTypeSetup.createIfApplicable(
+                        new IBeanContext<>(this, meta, this.toStringStyle, this.beanStyle),
+                        this.customExtensionSupports, this.statelessHandlers);
         final String beanSourceCode =
-                this.createBeanSource(beanInterfaceType, implementationClassName);
+                this.createBeanSource(meta, implementationClassName, customExtensionSetup);
         final String resourceName = ClassFile.getSourceResourceName(fullImplementationClassName);
         this.addCode(resourceName, beanSourceCode);
         try {
-            return this.compilingClassLoaderFor(beanInterfaceType)
-                    .loadClass(fullImplementationClassName);
+            return new BeanImplementation(this.compilingClassLoaderFor(beanInterfaceType)
+                    .loadClass(fullImplementationClassName), customExtensionSetup);
         } catch (ClassNotFoundException e) {
             throw new IllegalStateException("failed creating implementation class '"
                     + fullImplementationClassName + "' for bean type " + beanInterfaceType, e);
@@ -663,22 +749,25 @@ public class CodegenIBeanFactory implements IBeanFactory {
         }
     }
 
-    /**
-     * @param beanInterfaceType
-     * @param implementationClassName
-     * @return
+    /*
+     * The code generator for custom extensions comes last, so that custom
+     * handlers intercept getter and setter calls after the built-in extensions.
      */
-    private String createBeanSource(Class<?> beanInterfaceType, String implementationTypeName) {
-        final List<Class<?>> ignorableSuperInterfaces =
-                new ArrayList<>(extensionCodeGeneratorMap.keySet());
-        IBeanTypeMetaInfo<?> meta = new IBeanMetaInfoParser().parse(beanInterfaceType, beanStyle,
-                ignorableSuperInterfaces);
+    private String createBeanSource(IBeanTypeMetaInfo<?> meta, String implementationTypeName,
+            CustomExtensionTypeSetup customExtensionSetup) {
+        final List<ExtensionCodeGenerator> generators =
+                new ArrayList<>(this.builtInCodeGeneratorsForType(meta.beanType()));
+        if (customExtensionSetup != null) {
+            generators.add(new CustomExtensionCodeGenerator(customExtensionSetup));
+        }
         return new BeanCodeGenerator(this.genCodePackageName, implementationTypeName, meta,
-                this.beanStyleHandler, this.extensionCodeGeneratorsForType(beanInterfaceType))
+                this.beanStyleHandler,
+                generators.toArray(new ExtensionCodeGenerator[generators.size()]))
                         .generateSourceCode();
     }
 
-    private ExtensionCodeGenerator[] extensionCodeGeneratorsForType(Class<?> beanInterfaceType) {
+    private Collection<ExtensionCodeGenerator> builtInCodeGeneratorsForType(
+            Class<?> beanInterfaceType) {
         final Map<Class<?>, ExtensionCodeGenerator> selected = new HashMap<>();
         for (Entry<Class<?>, ExtensionCodeGenerator> codeGen : this.extensionCodeGeneratorMap
                 .entrySet()) {
@@ -702,7 +791,7 @@ public class CodegenIBeanFactory implements IBeanFactory {
                 selected.put(extType, codeGen.getValue());
             }
         }
-        return selected.values().toArray(new ExtensionCodeGenerator[selected.size()]);
+        return selected.values();
     }
 
     /**

@@ -33,8 +33,8 @@
  * respective JSON library on the classpath. Factories built on your own
  * support only the extension interfaces enabled in their builder.
  * <p>
- * Custom extension interfaces are currently supported by
- * {@link org.coliper.ibean.proxy.ProxyIBeanFactory} only. They are defined
- * with the classes of package {@link org.coliper.ibean.extension.custom}.
+ * Custom extension interfaces are defined with the classes of package
+ * {@link org.coliper.ibean.extension.custom} and need to be registered in a
+ * factory built on your own.
  */
 package org.coliper.ibean.extension;

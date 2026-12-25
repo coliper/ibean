@@ -15,7 +15,7 @@
 /**
  * Contains the API for defining custom extension interfaces: an
  * {@link org.coliper.ibean.extension.custom.ExtensionHandler} implements the
- * behavior of an extension interface, usually as subclass of
+ * behavior of an extension interface, always as subclass of either
  * {@link org.coliper.ibean.extension.custom.StatelessExtensionHandler} or
  * {@link org.coliper.ibean.extension.custom.StatefulExtensionHandler}, and an
  * {@link org.coliper.ibean.extension.custom.ExtensionSupport} registers both
@@ -23,8 +23,9 @@
  * {@link org.coliper.ibean.extension.custom.IBeanContext} and
  * {@link org.coliper.ibean.extension.custom.IBeanFieldAccess}.
  * <p>
- * Custom extension interfaces are currently supported by
- * {@link org.coliper.ibean.proxy.ProxyIBeanFactory} only. See
+ * The same handlers work with both factories,
+ * {@link org.coliper.ibean.codegen.CodegenIBeanFactory} and
+ * {@link org.coliper.ibean.proxy.ProxyIBeanFactory}. See
  * {@link org.coliper.ibean.extension.custom.ExtensionHandler} for an example.
  *
  * @author alex@coliper.org

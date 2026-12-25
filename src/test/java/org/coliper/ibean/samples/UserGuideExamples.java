@@ -19,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -47,6 +48,7 @@ import org.coliper.ibean.extension.TempFreezable;
 import org.coliper.ibean.extension.custom.ExtensionSupport;
 import org.coliper.ibean.extension.custom.IBeanContext;
 import org.coliper.ibean.proxy.ProxyIBeanFactory;
+import org.coliper.ibean.extension.custom.StatefulExtensionHandler;
 import org.coliper.ibean.extension.custom.StatelessExtensionHandler;
 import org.junit.After;
 import org.junit.Test;
@@ -494,7 +496,7 @@ public class UserGuideExamples {
                 .isInstanceOf(InvalidIBeanTypeException.class);
     }
 
-    // ---- Custom extension (proxy based factory) ----------------------------
+    // ---- Custom extension ---------------------------------------------------
 
     /** Custom extension interface: trims all String values passed to setters. */
     public static interface Trimmed {
@@ -516,14 +518,79 @@ public class UserGuideExamples {
 
     @Test
     public void customExtension() {
+        IBeanFactory factory = CodegenIBeanFactory.builder()
+                .withDefaultInterfaceSupport()
+                .withInterfaceSupport(new ExtensionSupport(Trimmed.class,
+                        TrimmedHandler.class))
+                .build();
+        IBean.setFactory(factory);
+        Comment comment = IBean.newOf(Comment.class);
+        comment.setText("  Hello  ");
+        assertThat(comment.getText()).isEqualTo("Hello");
+    }
+
+    @Test
+    public void customExtensionWithProxyFactory() {
         IBeanFactory factory = ProxyIBeanFactory.builder()
                 .withDefaultInterfaceSupport()
                 .withInterfaceSupport(new ExtensionSupport(Trimmed.class,
-                        TrimmedHandler.class, false /* stateless */))
+                        TrimmedHandler.class))
                 .build();
         Comment comment = factory.create(Comment.class);
         comment.setText("  Hello  ");
         assertThat(comment.getText()).isEqualTo("Hello");
+    }
+
+    /** Custom extension interface with a stateful handler. */
+    public static interface Versioned {
+        int version();
+    }
+
+    public static class VersionedHandler extends StatefulExtensionHandler implements Versioned {
+        private int version = 0;
+
+        @Override
+        public Object interceptSetterCall(IBeanContext<?> context, IBeanFieldMetaInfo fieldMeta,
+                Object newValue, Object beanInstance) {
+            this.version++;
+            return newValue;
+        }
+
+        @Override
+        public int version() {
+            return this.version;
+        }
+
+        @Override
+        public Map<String, Object> fieldValuesForToString() {
+            return Map.of("version", this.version);
+        }
+    }
+
+    public static interface Note extends Versioned {
+        String getText();
+
+        void setText(String text);
+    }
+
+    @Test
+    public void customExtensionWithStatefulHandler() {
+        IBeanFactory factory = CodegenIBeanFactory.builder()
+                .withDefaultInterfaceSupport()
+                .withInterfaceSupport(new ExtensionSupport(Versioned.class,
+                        VersionedHandler.class))
+                .build();
+        Note note = factory.create(Note.class);
+        note.setText("Hello");
+        assertThat(note.version()).isEqualTo(1);
+        assertThat(note.toString()).endsWith("Note[text=Hello,version=1]");
+
+        // the version is not part of equals()
+        Note other = factory.create(Note.class);
+        other.setText("Hi");
+        other.setText("Hello");
+        assertThat(other.version()).isEqualTo(2);
+        assertThat(other).isEqualTo(note);
     }
 
     // ---- JSON --------------------------------------------------------------

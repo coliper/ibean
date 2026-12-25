@@ -45,7 +45,7 @@ public class CloneableHandler extends StatelessExtensionHandler {
      * {@link ProxyIBeanFactory.Builder#withInterfaceSupport(ExtensionSupport)}.
      */
     public static final ExtensionSupport SUPPORT = new ExtensionSupport(CloneableBean.class,
-            CloneableHandler.class, false/* stateful */);
+            CloneableHandler.class);
 
     private final static Method CLONE_METHOD =
             ReflectionUtil.lookupInterfaceMethod(CloneableBean.class, s -> s.clone());

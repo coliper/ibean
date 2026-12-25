@@ -24,6 +24,7 @@ import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
@@ -35,6 +36,7 @@ import org.coliper.ibean.IBeanFieldMetaInfo;
 import org.coliper.ibean.extension.custom.IBeanContext;
 import org.coliper.ibean.extension.custom.IBeanFieldAccess;
 import org.coliper.ibean.util.CycleGuard;
+import org.coliper.ibean.util.ExtensionHandlerState;
 import org.coliper.ibean.util.ReflectionUtil;
 
 /**
@@ -178,6 +180,7 @@ class ProxyIBean<T> implements InvocationHandler, IBeanFieldAccess {
         for (int index = 0; index < fieldMetas.size(); index++) {
             builder.append(fieldMetas.get(index).fieldName(), this.beanValues[index]);
         }
+        ExtensionHandlerState.appendToString(builder, this.extendedInterfaceHandler.handlers());
         return builder.build();
     }
 
@@ -225,7 +228,8 @@ class ProxyIBean<T> implements InvocationHandler, IBeanFieldAccess {
     }
 
     private Object handleHashCodeMethodWithCycleProtection(Object proxy, Method method) {
-        return Integer.valueOf(Arrays.hashCode(this.beanValues));
+        return Integer.valueOf(ExtensionHandlerState.hashCode(Arrays.hashCode(this.beanValues),
+                this.extendedInterfaceHandler.handlers()));
     }
 
     private Object handleEqualsMethod(Object proxy, Method method, Object other) throws Throwable {
@@ -268,7 +272,15 @@ class ProxyIBean<T> implements InvocationHandler, IBeanFieldAccess {
                 return Boolean.FALSE;
             }
         }
-        return Boolean.TRUE;
+        // the same proxy class implies the same bean type and therefore the
+        // same extension handler types
+        final InvocationHandler otherHandler = Proxy.getInvocationHandler(other);
+        if (!(otherHandler instanceof ProxyIBean)) {
+            return Boolean.FALSE;
+        }
+        return Boolean.valueOf(ExtensionHandlerState.valuesForEqualsAreEqual(
+                this.extendedInterfaceHandler.handlers(),
+                ((ProxyIBean<?>) otherHandler).extendedInterfaceHandler.handlers()));
     }
 
     private Object invokeBeanTypeDefaultMethod(Object bean, Method method) throws Throwable {

@@ -23,12 +23,14 @@ import org.coliper.ibean.util.ReflectionUtil;
 
 /**
  * Bundles an extension interface with the {@link ExtensionHandler} that
- * implements it, for registration in a factory, for example with
+ * implements it, for registration in a factory with
+ * {@link org.coliper.ibean.codegen.CodegenIBeanFactory.Builder#withInterfaceSupport(ExtensionSupport)}
+ * or
  * {@link org.coliper.ibean.proxy.ProxyIBeanFactory.Builder#withInterfaceSupport(ExtensionSupport)}:
  *
  * <pre>
  * <code>
- * new ExtensionSupport(Trimmed.class, TrimmedHandler.class, false)
+ * new ExtensionSupport(Trimmed.class, TrimmedHandler.class)
  * </code>
  * </pre>
  *
@@ -43,14 +45,13 @@ public class ExtensionSupport {
         try {
             handlerType.getDeclaredConstructor().newInstance();
         } catch (ReflectiveOperationException e) {
-            throw new IllegalArgumentException("class " + handlerType + "is not a valid handler "
+            throw new IllegalArgumentException("class " + handlerType + " is not a valid handler "
                     + "type as it does not contain a public default constructor");
         }
     }
 
     private final Class<?> supportedInterface;
     private final Class<? extends ExtensionHandler> handlerType;
-    private final boolean handlerStateful;
 
     /**
      * Creates a new immutable {@link ExtensionSupport}.
@@ -59,20 +60,16 @@ public class ExtensionSupport {
      *            the extension interface. Its super interfaces are supported
      *            as well, see {@link #supportedInterfaceAndSuperInterfaces()}.
      * @param handlerType
-     *            the {@link ExtensionHandler} implementing the extension
-     *            interface; must be public and have a public constructor
-     *            without parameters
-     * @param handlerStateful
-     *            {@code true} if each bean gets its own handler instance (see
-     *            {@link StatefulExtensionHandler}),
-     *            {@code false} if one handler instance serves all beans (see
-     *            {@link StatelessExtensionHandler})
+     *            the handler implementing the extension interface, a subclass
+     *            of {@link StatefulExtensionHandler} or
+     *            {@link StatelessExtensionHandler}; must be public and have a
+     *            public constructor without parameters
      * @throws IllegalArgumentException
      *             if {@code supportedInterface} is not an interface or if
      *             {@code handlerType} cannot be instantiated
      */
     public ExtensionSupport(Class<?> supportedInterface,
-            Class<? extends ExtensionHandler> handlerType, boolean handlerStateful) {
+            Class<? extends ExtensionHandler> handlerType) {
         requireNonNull(supportedInterface, "supportedInterface");
         requireNonNull(handlerType, "handlerType");
         checkArgument(supportedInterface.isInterface(), "supportedInterface %s is not an interface",
@@ -80,7 +77,6 @@ public class ExtensionSupport {
         validateHandlerType(handlerType);
         this.supportedInterface = supportedInterface;
         this.handlerType = handlerType;
-        this.handlerStateful = handlerStateful;
     }
 
     /**
@@ -103,14 +99,16 @@ public class ExtensionSupport {
     }
 
     /**
-     * Returns <code>true</code> if the handler is stateful and needs to have an
-     * individual instance per IBean object.
-     * 
-     * @return <code>false</code> if a single handler instance can handle all
-     *         bean objects
+     * Tells if the handler is stateful, which means that each bean gets its
+     * own handler instance. This is the case for subclasses of
+     * {@link StatefulExtensionHandler}, whereas one instance of a
+     * {@link StatelessExtensionHandler} serves all beans of a factory.
+     *
+     * @return {@code true} if {@link #handlerType()} is a
+     *         {@link StatefulExtensionHandler}
      */
     public boolean handlerStateful() {
-        return handlerStateful;
+        return StatefulExtensionHandler.class.isAssignableFrom(this.handlerType);
     }
 
     /**

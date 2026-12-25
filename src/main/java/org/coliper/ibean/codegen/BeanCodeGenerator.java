@@ -76,6 +76,11 @@ class BeanCodeGenerator {
         final Builder typeBuilder = TypeSpec.classBuilder(implementationTypeName)
                 .addModifiers(Modifier.PUBLIC, Modifier.FINAL)
                 .addSuperinterface(beanMeta.beanType());
+        for (ExtensionCodeGenerator extCodeGen : this.extensionCodeGenerators) {
+            for (Class<?> additionalInterface : extCodeGen.createAdditionalInterfaces(beanMeta)) {
+                typeBuilder.addSuperinterface(additionalInterface);
+            }
+        }
         this.addNestedTypes(typeBuilder, codeElements);
         this.addFields(typeBuilder, codeElements);
         this.addMethods(typeBuilder, codeElements);
@@ -113,7 +118,12 @@ class BeanCodeGenerator {
             fieldNameMap.put(fieldName, this.fieldNameBuilder.apply(fieldName));
         }
 
-        return new BeanCodeElements(this.implementationTypeName, this.packageName, fieldNameMap);
+        boolean hasCustomExtensions = false;
+        for (ExtensionCodeGenerator extCodeGen : this.extensionCodeGenerators) {
+            hasCustomExtensions |= extCodeGen instanceof CustomExtensionCodeGenerator;
+        }
+        return new BeanCodeElements(this.implementationTypeName, this.packageName, fieldNameMap,
+                hasCustomExtensions);
     }
 
     /**

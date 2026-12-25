@@ -20,7 +20,10 @@ import java.util.Objects;
 
 import javax.lang.model.element.Modifier;
 
+import org.apache.commons.lang3.ClassUtils;
+
 import com.google.common.base.Preconditions;
+import com.palantir.javapoet.CodeBlock;
 import com.palantir.javapoet.MethodSpec;
 import com.palantir.javapoet.MethodSpec.Builder;
 
@@ -133,6 +136,36 @@ public class JavaPoetUtil {
         }
 
         throw new RuntimeException("unexpected primitive type " + literalType);
+    }
+
+    /**
+     * Creates code that converts an expression of type {@code Object} into the
+     * given type: a cast for reference types, a cast to the wrapper type plus
+     * unboxing for primitive types, for example
+     * {@code ((Integer) expr).intValue()} for {@code int}. For primitive types a
+     * {@code null} value leads to a {@code NullPointerException}, a value of
+     * another type to a {@code ClassCastException}.
+     *
+     * @param targetType
+     *            the type to convert into; not {@code void}
+     * @param objectExpression
+     *            the expression of type {@code Object}
+     * @return the code of the converting expression
+     */
+    public static CodeBlock createCastFromObjectSnippet(Class<?> targetType,
+            CodeBlock objectExpression) {
+        Objects.requireNonNull(targetType, "targetType");
+        Objects.requireNonNull(objectExpression, "objectExpression");
+        Preconditions.checkArgument(targetType != void.class, "void is not supported");
+        if (targetType == Object.class) {
+            return objectExpression;
+        }
+        if (!targetType.isPrimitive()) {
+            return CodeBlock.of("(($T) $L)", targetType, objectExpression);
+        }
+        final Class<?> wrapperType = ClassUtils.primitiveToWrapper(targetType);
+        return CodeBlock.of("(($T) $L).$LValue()", wrapperType, objectExpression,
+                targetType.getName());
     }
 
     /**

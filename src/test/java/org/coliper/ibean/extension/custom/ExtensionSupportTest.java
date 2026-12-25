@@ -17,8 +17,6 @@ package org.coliper.ibean.extension.custom;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
-import java.lang.reflect.Method;
-
 import org.junit.Test;
 
 public class ExtensionSupportTest {
@@ -29,57 +27,78 @@ public class ExtensionSupportTest {
     public static interface SubExtension extends BaseExtension {
     }
 
-    public static class ValidHandler extends StatelessExtensionHandler {
+    public static class ValidStatelessHandler extends StatelessExtensionHandler {
     }
 
-    public static class HandlerWithoutDefaultConstructor implements ExtensionHandler {
+    public static class ValidStatefulHandler extends StatefulExtensionHandler {
+    }
+
+    public static class HandlerWithoutDefaultConstructor extends StatelessExtensionHandler {
         public HandlerWithoutDefaultConstructor(String unused) {
         }
+    }
 
-        @Override
-        public Object handleExtendedInterfaceCall(IBeanContext<?> context, IBeanFieldAccess bean,
-                Object beanInstance, Method method, Object[] params) throws Throwable {
-            return null;
-        }
+    public static abstract class AbstractHandler extends StatefulExtensionHandler {
     }
 
     @Test
     public void testAccessors() {
-        ExtensionSupport support = new ExtensionSupport(SubExtension.class, ValidHandler.class, true);
+        ExtensionSupport support =
+                new ExtensionSupport(SubExtension.class, ValidStatelessHandler.class);
         assertThat(support.supportedInterface()).isEqualTo(SubExtension.class);
-        assertThat(support.handlerType()).isEqualTo(ValidHandler.class);
-        assertThat(support.handlerStateful()).isTrue();
-        assertThat(new ExtensionSupport(SubExtension.class, ValidHandler.class, false)
+        assertThat(support.handlerType()).isEqualTo(ValidStatelessHandler.class);
+    }
+
+    @Test
+    public void testHandlerStatefulDerivedFromBaseClass() {
+        assertThat(new ExtensionSupport(SubExtension.class, ValidStatefulHandler.class)
+                .handlerStateful()).isTrue();
+        assertThat(new ExtensionSupport(SubExtension.class, ValidStatelessHandler.class)
                 .handlerStateful()).isFalse();
     }
 
     @Test
     public void testSupportedInterfaceAndSuperInterfaces() {
-        assertThat(new ExtensionSupport(SubExtension.class, ValidHandler.class, false)
+        assertThat(new ExtensionSupport(SubExtension.class, ValidStatelessHandler.class)
                 .supportedInterfaceAndSuperInterfaces())
                         .containsExactlyInAnyOrder(SubExtension.class, BaseExtension.class);
-        assertThat(new ExtensionSupport(BaseExtension.class, ValidHandler.class, false)
+        assertThat(new ExtensionSupport(BaseExtension.class, ValidStatelessHandler.class)
                 .supportedInterfaceAndSuperInterfaces()).containsExactly(BaseExtension.class);
     }
 
     @Test
     public void testClassAsExtensionInterfaceRejected() {
-        assertThatExceptionOfType(IllegalArgumentException.class)
-                .isThrownBy(() -> new ExtensionSupport(String.class, ValidHandler.class, false));
+        assertThatExceptionOfType(IllegalArgumentException.class).isThrownBy(
+                () -> new ExtensionSupport(String.class, ValidStatelessHandler.class));
     }
 
     @Test
     public void testHandlerWithoutDefaultConstructorRejected() {
         assertThatExceptionOfType(IllegalArgumentException.class)
                 .isThrownBy(() -> new ExtensionSupport(BaseExtension.class,
-                        HandlerWithoutDefaultConstructor.class, false));
+                        HandlerWithoutDefaultConstructor.class));
+    }
+
+    @Test
+    public void testAbstractHandlerRejected() {
+        assertThatExceptionOfType(IllegalArgumentException.class).isThrownBy(
+                () -> new ExtensionSupport(BaseExtension.class, AbstractHandler.class));
+        assertThatExceptionOfType(IllegalArgumentException.class).isThrownBy(
+                () -> new ExtensionSupport(BaseExtension.class, StatefulExtensionHandler.class));
     }
 
     @Test
     public void testNullArgumentsRejected() {
         assertThatExceptionOfType(NullPointerException.class)
-                .isThrownBy(() -> new ExtensionSupport(null, ValidHandler.class, false));
+                .isThrownBy(() -> new ExtensionSupport(null, ValidStatelessHandler.class));
         assertThatExceptionOfType(NullPointerException.class)
-                .isThrownBy(() -> new ExtensionSupport(BaseExtension.class, null, false));
+                .isThrownBy(() -> new ExtensionSupport(BaseExtension.class, null));
+    }
+
+    @Test
+    public void testDefaultFieldValuesOfStatefulHandlerAreEmpty() {
+        ValidStatefulHandler handler = new ValidStatefulHandler();
+        assertThat(handler.fieldValuesForEquals()).isEmpty();
+        assertThat(handler.fieldValuesForToString()).isEmpty();
     }
 }

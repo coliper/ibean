@@ -14,24 +14,47 @@
 
 package org.coliper.ibean.codegen.extension;
 
+import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
+
 import org.coliper.ibean.BeanStyle;
 import org.coliper.ibean.IBeanFactory;
+import org.coliper.ibean.codegen.CodegenFactoryUtil;
+import org.coliper.ibean.codegen.CodegenIBeanFactory;
+import org.coliper.ibean.extension.Freezable;
 import org.coliper.ibean.extension.custom.ExtensionSupport;
 import org.coliper.ibean.factory.extension.AbstractCustomExtensionTest;
-import org.junit.Ignore;
+import org.junit.Test;
 
-/**
- * Remove {@code @Ignore} and register the custom extensions in
- * {@link #createBeanFactory(BeanStyle, ExtensionSupport...)} as soon as
- * {@link org.coliper.ibean.codegen.CodegenIBeanFactory} supports custom
- * extension interfaces.
- */
-@Ignore("custom extension interfaces are not supported by CodegenIBeanFactory yet")
 public class CustomExtensionTest extends AbstractCustomExtensionTest {
+
     @Override
     protected IBeanFactory createBeanFactory(BeanStyle style,
             ExtensionSupport... customExtensions) {
-        throw new UnsupportedOperationException(
-                "custom extension interfaces are not supported by CodegenIBeanFactory yet");
+        CodegenIBeanFactory.Builder builder = CodegenFactoryUtil.builderWithStyle(style);
+        for (ExtensionSupport support : customExtensions) {
+            builder.withInterfaceSupport(support);
+        }
+        return builder.build();
+    }
+
+    public static interface FreezableMarker extends Freezable<FreezableMarker> {
+    }
+
+    @Test
+    public void testSameInterfaceInTwoCustomExtensionsRejected() {
+        CodegenIBeanFactory.Builder builder = CodegenIBeanFactory.builder()
+                .withInterfaceSupport(AccessCountingHandler.SUPPORT)
+                .withInterfaceSupport(AccessCountingExtHandler.SUPPORT);
+        assertThatIllegalStateException().isThrownBy(builder::build)
+                .withMessageContaining(AccessCounting.class.getName());
+    }
+
+    @Test
+    public void testBuiltInInterfaceInCustomExtensionRejected() {
+        CodegenIBeanFactory.Builder builder = CodegenIBeanFactory.builder()
+                .withDefaultInterfaceSupport().withInterfaceSupport(
+                        new ExtensionSupport(FreezableMarker.class, TextNormalizerHandler.class));
+        assertThatIllegalStateException().isThrownBy(builder::build)
+                .withMessageContaining(Freezable.class.getName());
     }
 }

@@ -12,18 +12,20 @@ import com.palantir.javapoet.MethodSpec;
 import com.palantir.javapoet.TypeSpec;
 
 /**
- * Generates the code that implements an extension interface in beans of
- * {@link CodegenIBeanFactory}. It is the counterpart of
- * {@link org.coliper.ibean.extension.custom.ExtensionHandler} for
- * {@link org.coliper.ibean.proxy.ProxyIBeanFactory}. The generators of the
- * built-in extension interfaces are found in package
- * {@link org.coliper.ibean.codegen.extension}.
+ * Generates the code that implements extension interfaces in beans of
+ * {@link CodegenIBeanFactory}. The generators of the built-in extension
+ * interfaces are found in package {@link org.coliper.ibean.codegen.extension}.
+ * All custom extension interfaces of a bean are covered by one internal
+ * generator, which creates code that calls their
+ * {@link org.coliper.ibean.extension.custom.ExtensionHandler}s.
  * <p>
  * Code is created with <a href="https://github.com/palantir/javapoet">
  * JavaPoet</a>. All methods have default implementations that generate nothing,
- * so a generator only implements what its extension needs. Custom extension
- * interfaces are not supported by {@link CodegenIBeanFactory} yet, so this
- * interface is currently used internally only.
+ * so a generator only implements what its extension needs.
+ * <p>
+ * This interface is used internally only. Custom extension interfaces are
+ * implemented with an {@link org.coliper.ibean.extension.custom.ExtensionHandler}
+ * instead, which works with all factories.
  */
 public interface ExtensionCodeGenerator {
 
@@ -88,6 +90,20 @@ public interface ExtensionCodeGenerator {
      * @return the fields to add to the bean class
      */
     default List<FieldSpec> createExtensionSpecificFields(IBeanTypeMetaInfo<?> beanMeta) {
+        return Collections.emptyList();
+    }
+
+    /**
+     * Provides additional interfaces the bean class implements besides the
+     * bean interface. The generator needs to create the implementations of
+     * their methods in
+     * {@link #createInterfaceMethodImplementations(IBeanTypeMetaInfo, BeanCodeElements)}.
+     *
+     * @param beanMeta
+     *            meta information of the bean type
+     * @return the interfaces to add to the bean class
+     */
+    default List<Class<?>> createAdditionalInterfaces(IBeanTypeMetaInfo<?> beanMeta) {
         return Collections.emptyList();
     }
 

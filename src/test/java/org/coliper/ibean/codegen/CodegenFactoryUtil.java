@@ -30,21 +30,26 @@ public abstract class CodegenFactoryUtil {
     private static final File SOURCE_DIRECTORY = new File("./build/codegen");
 
     public static IBeanFactory factoryWithStyle(BeanStyle style) {
+        return builderWithStyle(style).build();
+    }
+
+    /**
+     * Creates a builder with the given bean style, all built-in extension
+     * interfaces and persistent source code in {@code build/codegen}.
+     */
+    public static CodegenIBeanFactory.Builder builderWithStyle(BeanStyle style) {
+        final CodegenIBeanFactory.Builder builder = CodegenIBeanFactory.builder();
         if (style == BeanStyle.CLASSIC) {
-            return CodegenIBeanFactory.builder().withBeanStyleClassic()
-                    .withDefaultInterfaceSupport()
-                    .withPersistentSourceCode(SOURCE_DIRECTORY, Charsets.UTF_8).build();
+            builder.withBeanStyleClassic();
+        } else if (style == BeanStyle.CLASSIC_WITH_OPTIONAL) {
+            builder.withBeanStyleClassicWithOptional();
+        } else if (style == BeanStyle.MODERN) {
+            builder.withBeanStyleModern();
+        } else {
+            throw new RuntimeException("unexpected bean style " + style);
         }
-        if (style == BeanStyle.CLASSIC_WITH_OPTIONAL) {
-            return CodegenIBeanFactory.builder().withBeanStyleClassicWithOptional()
-                    .withDefaultInterfaceSupport()
-                    .withPersistentSourceCode(SOURCE_DIRECTORY, Charsets.UTF_8).build();
-        }
-        if (style == BeanStyle.MODERN) {
-            return CodegenIBeanFactory.builder().withBeanStyleModern().withDefaultInterfaceSupport()
-                    .withPersistentSourceCode(SOURCE_DIRECTORY, Charsets.UTF_8).build();
-        }
-        throw new RuntimeException("unexpected bean style " + style);
+        return builder.withDefaultInterfaceSupport()
+                .withPersistentSourceCode(SOURCE_DIRECTORY, Charsets.UTF_8);
     }
 
 }

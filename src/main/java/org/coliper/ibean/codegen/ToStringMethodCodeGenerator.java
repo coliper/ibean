@@ -55,6 +55,12 @@ class ToStringMethodCodeGenerator {
         for (IBeanFieldMetaInfo iBeanFieldMetaInfo : this.metaInfo.fieldMetaInfos()) {
             this.addStatementForProperty(methodBuilder, iBeanFieldMetaInfo.fieldName());
         }
+        if (this.codeElements.hasCustomExtensions()) {
+            // the data of stateful custom extension handlers follows the fields
+            methodBuilder.addStatement("this.$N.appendExtensionStateToString($N)",
+                    CommonCodeSnippets.CUSTOM_EXTENSIONS_FIELD_NAME,
+                    TO_STRING_BUILDER_VARIABLE_NAME);
+        }
         methodBuilder.addStatement("return $N.toString()", TO_STRING_BUILDER_VARIABLE_NAME);
         return methodBuilder.build();
     }

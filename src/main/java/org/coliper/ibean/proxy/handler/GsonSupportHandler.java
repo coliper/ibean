@@ -53,7 +53,7 @@ public class GsonSupportHandler extends StatelessExtensionHandler {
      * {@link ProxyIBeanFactory.Builder#withInterfaceSupport(ExtensionSupport)}.
      */
     public static final ExtensionSupport SUPPORT = new ExtensionSupport(GsonSupport.class,
-            GsonSupportHandler.class, false/* stateful */);
+            GsonSupportHandler.class);
 
     private final static Method JSON_READ_METHOD = ReflectionUtil
             .lookupInterfaceMethod(GsonSupport.class, s -> s.readFromJsonObject(null, null));

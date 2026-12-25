@@ -101,18 +101,27 @@ class EqualsMethodCodeGenerator {
     }
 
     private void addFieldLoop(com.palantir.javapoet.CodeBlock.Builder codeBuilder) {
-        codeBuilder.addStatement("$L other =$W($L)obj", this.codeElements.beanClassName(),
+        codeBuilder.addStatement("$N other =$W($N)obj", this.codeElements.beanClassName(),
                 this.codeElements.beanClassName());
 
-        final StringBuilder statement = new StringBuilder("return new $T()");
+        // names are always passed as arguments, never as part of the format
+        // string, as they may contain '$' (for example "_price$S")
+        final CodeBlock.Builder statement = CodeBlock.builder();
+        statement.add("return new $T()", EqualsBuilder.class);
         Collection<String> fields = this.codeElements.fieldNames();
         for (String field : fields) {
-            statement.append("$Z.append(this.").append(field).append(", other.").append(field)
-                    .append(")");
+            statement.add("$Z.append(this.$N, other.$N)", field, field);
         }
-        statement.append("$Z.isEquals()");
+        statement.add("$Z.isEquals()");
+        if (this.codeElements.hasCustomExtensions()) {
+            // the data of stateful custom extension handlers is compared only
+            // if the field values are equal
+            statement.add("$Z&& this.$N.extensionStateEquals(other.$N)",
+                    CommonCodeSnippets.CUSTOM_EXTENSIONS_FIELD_NAME,
+                    CommonCodeSnippets.CUSTOM_EXTENSIONS_FIELD_NAME);
+        }
         if (!CommonCodeSnippets.needsCycleGuard(this.metaInfo)) {
-            codeBuilder.addStatement(statement.toString(), EqualsBuilder.class);
+            codeBuilder.addStatement(statement.build());
             return;
         }
         codeBuilder.beginControlFlow("if (!$T.enter(this, $T.EQUALS))", CycleGuard.class,
@@ -120,7 +129,7 @@ class EqualsMethodCodeGenerator {
         codeBuilder.addStatement("return $T.EQUALS_IF_CYCLE", CycleGuard.class);
         codeBuilder.endControlFlow();
         codeBuilder.beginControlFlow("try");
-        codeBuilder.addStatement(statement.toString(), EqualsBuilder.class);
+        codeBuilder.addStatement(statement.build());
         codeBuilder.nextControlFlow("finally");
         codeBuilder.addStatement("$T.exit()", CycleGuard.class);
         codeBuilder.endControlFlow();
