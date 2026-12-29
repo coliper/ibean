@@ -67,9 +67,10 @@ Add these repository secrets under *Settings* > *Secrets and variables* > *Actio
 2. Build and test: `./gradlew clean build`
 3. Update the documentation:
    * `./gradlew createFullDoc` updates `docs/index.md` and `docs/userguide.md`, replaces the
-     Javadoc in `docs/api` and creates `build/README.md` (`./gradlew createUserManuals` does the
-     same without the Javadoc).
-   * Copy `build/README.md` to the project root.
+     Javadoc in `docs/api` and replaces `README.md` in the project root with the generated
+     `build/README.md`.
+   * `./gradlew createUserManuals` only creates the manuals: `docs/index.md`,
+     `docs/userguide.md` and `build/README.md`, which is not copied to the project root.
 4. Commit, then tag and push the tag:
 
    ```sh

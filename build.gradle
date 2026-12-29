@@ -150,11 +150,26 @@ tasks.register('copyJavadocToDocs', Sync) {
     into 'docs/api'
 }
 
+// Copies build/README.md to the project root. Declares only README.md as output: a Copy task
+// into the project directory would claim the whole directory.
+tasks.register('copyReadmeToRoot') {
+    group = 'documentation'
+    description = 'Replaces README.md in the project root with build/README.md.'
+    dependsOn 'createRootReadme'
+    def source = layout.buildDirectory.file('README.md').get().asFile
+    def target = file('README.md')
+    inputs.file source
+    outputs.file target
+    doLast {
+        target.bytes = source.bytes
+    }
+}
+
 tasks.register('createFullDoc') {
     group = 'documentation'
-    description = 'Creates all documentation: user manuals (createUserManuals) and javadoc, ' +
-            'which replaces docs/api.'
-    dependsOn 'createUserManuals', 'copyJavadocToDocs'
+    description = 'Creates all documentation: user manuals (createUserManuals), javadoc, ' +
+            'which replaces docs/api, and README.md in the project root.'
+    dependsOn 'createUserManuals', 'copyJavadocToDocs', 'copyReadmeToRoot'
 }
 
 //////////////////////////////////////////////////////////////////////////////////////////

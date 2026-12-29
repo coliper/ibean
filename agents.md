@@ -222,7 +222,7 @@ src/
 ./gradlew javadoc
 
 # Regenerate all documentation: docs/index.md, docs/userguide.md, docs/api (replaced by the
-# generated JavaDoc) and build/README.md (to be copied to the project root)
+# generated JavaDoc) and README.md (generated as build/README.md, copied to the project root)
 ./gradlew createFullDoc
 
 # Run tests
