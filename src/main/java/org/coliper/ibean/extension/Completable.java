@@ -17,7 +17,7 @@ package org.coliper.ibean.extension;
 import java.util.Optional;
 
 import org.coliper.ibean.beanstyle.ClassicBeanStyleWithOptionalSupport;
-import org.coliper.ibean.beanstyle.ModernBeanStyle;
+import org.coliper.ibean.beanstyle.FluentBeanStyle;
 
 /**
  * Extension interface that checks whether all mandatory fields of a bean have
@@ -25,13 +25,13 @@ import org.coliper.ibean.beanstyle.ModernBeanStyle;
  * <ul>
  * <li>Fields with a getter returning {@link Optional} are optional and are not
  * checked. Such getters require a bean style with {@code Optional} support,
- * {@link ClassicBeanStyleWithOptionalSupport} or {@link ModernBeanStyle}.</li>
+ * {@link ClassicBeanStyleWithOptionalSupport} or {@link FluentBeanStyle}.</li>
  * <li>Primitive fields always have a value and are not checked either.</li>
  * <li>All other fields are mandatory.</li>
  * </ul>
  * The type parameter {@code T} should be the bean type. It is the return type
  * of {@link #assertComplete()}, which allows to put the check at the end of a
- * chain of setter calls. For example with {@link ModernBeanStyle}:
+ * chain of setter calls. For example with {@link FluentBeanStyle}:
  *
  * <pre>
  * <code>
@@ -46,7 +46,7 @@ import org.coliper.ibean.beanstyle.ModernBeanStyle;
  *     Person dateOfBirth(LocalDate d);
  * }
  *
- * // IBean configured with the modern bean style
+ * // IBean configured with the fluent bean style
  * // fine, dateOfBirth is optional
  * Person p1 = IBean.newOf(Person.class).firstName("John").lastName("Doe").assertComplete();
  *

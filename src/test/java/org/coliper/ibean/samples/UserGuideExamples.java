@@ -257,24 +257,24 @@ public class UserGuideExamples {
 
     // ---- Bean styles -------------------------------------------------------
 
-    public static interface ModernPerson {
+    public static interface FluentPerson {
         String name();
 
-        ModernPerson name(String n);
+        FluentPerson name(String n);
 
         Optional<LocalDate> dateOfBirth();
 
-        ModernPerson dateOfBirth(LocalDate d);
+        FluentPerson dateOfBirth(LocalDate d);
     }
 
     @Test
-    public void modernBeanStyle() {
+    public void fluentBeanStyle() {
         IBean.setFactory(CodegenIBeanFactory.builder()
-                .withBeanStyleModern()
+                .withBeanStyleFluent()
                 .withDefaultInterfaceSupport()
                 .build());
 
-        ModernPerson person = IBean.newOf(ModernPerson.class).name("John");
+        FluentPerson person = IBean.newOf(FluentPerson.class).name("John");
         assertThat(person.name()).isEqualTo("John");
         assertThat(person.dateOfBirth()).isEmpty();
 

@@ -101,7 +101,7 @@ and [Jackson][_JacksonFramework] are optional: add them to your build only if yo
 * **[Object methods][_UG_ObjectMethods]:** `equals`, `hashCode` and `toString` out of the box,
   customizable, safe for cyclic references.
 * **[Bean styles][_UG_BeanStyles]:** the classic JavaBean style (`getName`/`setName`) or a
-  modern fluent style (`name()`/`name(String)`) with chained setters and `Optional` getters.
+  fluent style (`name()`/`name(String)`) with chained setters and `Optional` getters.
 * **[Extension interfaces][_UG_Extensions]:** `NullSafe`, `Freezable`, `TempFreezable`,
   `ModificationAware`, `Completable`, `LazyInit`, `CloneableBean` and more.
 * **[JSON support][_UG_Json]:** integration with [Jackson][_JacksonFramework] 3 and 2 and
@@ -113,7 +113,7 @@ and [Jackson][_JacksonFramework] are optional: add them to your build only if yo
 * **[User Guide][_UserGuide]:** everything about *IBean*, with many examples. Start here.
 * **[API documentation][_PkgIbeanAPI]:** Javadoc of all public classes.
 * **Samples:** [user guide examples][_UserGuideSample] (all examples of the user guide as
-  executable tests) and a [sample with modern bean style and immutable beans][_BeanStyleSample].
+  executable tests) and a [sample with fluent bean style and immutable beans][_BeanStyleSample].
 
 
 ## Alternative Frameworks
@@ -148,5 +148,5 @@ declare interfaces, and the implementation is created at runtime. See the
 [_UG_Extensions]: $userguide.url$#extension-interfaces
 [_UG_Json]: $userguide.url$#json-support
 [_UG_Similar]: $userguide.url$#similar-projects
-[_BeanStyleSample]: $source.url$/src/test/java/org/coliper/ibean/samples/ModernBeanStyleSample.java
+[_BeanStyleSample]: $source.url$/src/test/java/org/coliper/ibean/samples/FluentBeanStyleSample.java
 [_UserGuideSample]: $source.url$/src/test/java/org/coliper/ibean/samples/UserGuideExamples.java

@@ -57,23 +57,23 @@ public class BeanStyleWithOptionalSupportTest {
       //@formatter:on    
     }
 
-    public static interface ModernBeanWithOptional {
+    public static interface FluentBeanWithOptional {
 
       //@formatter:off 
-          ModernBeanWithOptional intObject(Integer i);
+          FluentBeanWithOptional intObject(Integer i);
           Optional<Integer> intObject();
 
-          ModernBeanWithOptional booleanPrimitive(boolean b);
+          FluentBeanWithOptional booleanPrimitive(boolean b);
           boolean booleanPrimitive();
 
-          ModernBeanWithOptional date(Date d);
+          FluentBeanWithOptional date(Date d);
           Date date();
 
-          ModernBeanWithOptional string(String s);
+          FluentBeanWithOptional string(String s);
           String string();
 
-          Optional<ModernBeanWithOptional> self();
-          ModernBeanWithOptional self(ModernBeanWithOptional s);
+          Optional<FluentBeanWithOptional> self();
+          FluentBeanWithOptional self(FluentBeanWithOptional s);
       //@formatter:on    
     }
 
@@ -85,7 +85,7 @@ public class BeanStyleWithOptionalSupportTest {
         assertEquals(0, meta.getterMethod().getParameterTypes().length);
         assertEquals(setterName, meta.setterMethod().getName());
         if (getterName.equals(setterName)) {
-            // we "guess" modern style
+            // we "guess" fluent style
             assertSame(meta.getterMethod().getDeclaringClass(),
                     meta.setterMethod().getReturnType());
         } else {
@@ -124,26 +124,26 @@ public class BeanStyleWithOptionalSupportTest {
     }
 
     @Test
-    public void testModernBeanWithOptional() {
-        IBeanTypeMetaInfo<ModernBeanWithOptional> meta = this.parser
-                .parse(ModernBeanWithOptional.class, BeanStyle.MODERN, Collections.emptyList());
+    public void testFluentBeanWithOptional() {
+        IBeanTypeMetaInfo<FluentBeanWithOptional> meta = this.parser
+                .parse(FluentBeanWithOptional.class, BeanStyle.FLUENT, Collections.emptyList());
         assertNotNull(meta);
-        assertSame(ModernBeanWithOptional.class, meta.beanType());
-        assertSame(BeanStyle.MODERN, meta.beanStyle());
+        assertSame(FluentBeanWithOptional.class, meta.beanType());
+        assertSame(BeanStyle.FLUENT, meta.beanStyle());
         List<IBeanFieldMetaInfo> fields = meta.fieldMetaInfos();
         assertEquals(5, fields.size());
         checkFieldInfo(fields.get(0), "booleanPrimitive", boolean.class, "booleanPrimitive",
                 "booleanPrimitive");
         checkFieldInfo(fields.get(1), "date", Date.class, "date", "date");
         checkFieldInfo(fields.get(2), "intObject", Integer.class, "intObject", "intObject");
-        checkFieldInfo(fields.get(3), "self", ModernBeanWithOptional.class, "self", "self");
+        checkFieldInfo(fields.get(3), "self", FluentBeanWithOptional.class, "self", "self");
         checkFieldInfo(fields.get(4), "string", String.class, "string", "string");
     }
 
     @Test
     public void testGetterSetter() throws Exception {
-        ModernBeanWithOptional bean = ProxyIBeanFactory.builder().withDefaultInterfaceSupport()
-                .withBeanStyle(BeanStyle.MODERN).build().create(ModernBeanWithOptional.class);
+        FluentBeanWithOptional bean = ProxyIBeanFactory.builder().withDefaultInterfaceSupport()
+                .withBeanStyle(BeanStyle.FLUENT).build().create(FluentBeanWithOptional.class);
         assertThat(bean.date()).isNull();
         assertThat(bean.intObject().isPresent()).isFalse();
         assertThat(bean.self().isPresent()).isFalse();

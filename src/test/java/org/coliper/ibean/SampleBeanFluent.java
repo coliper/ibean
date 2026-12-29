@@ -20,35 +20,35 @@ import java.util.Date;
  * @author alex@coliper.org
  *
  */
-public interface SampleBeanModern {
+public interface SampleBeanFluent {
 
 //@formatter:off 
-    SampleBeanModern intObject(Integer i);
+    SampleBeanFluent intObject(Integer i);
     Integer intObject();
 
-    SampleBeanModern booleanPrimitive(boolean b);
+    SampleBeanFluent booleanPrimitive(boolean b);
     boolean booleanPrimitive();
 
-    SampleBeanModern date(Date d);
+    SampleBeanFluent date(Date d);
     Date date();
 
-    SampleBeanModern string(String s);
+    SampleBeanFluent string(String s);
     String string();
 
-    SampleBeanModern self();
-    SampleBeanModern self(SampleBeanModern s);
+    SampleBeanFluent self();
+    SampleBeanFluent self(SampleBeanFluent s);
 //@formatter:on    
 
-    default SampleBeanModern fillWithTestValues() {
+    default SampleBeanFluent fillWithTestValues() {
         this.booleanPrimitive(true);
         this.date(new Date(0L));
         this.intObject(Integer.valueOf(Integer.MAX_VALUE));
-        this.self(new SampleBeanModernImpl());
+        this.self(new SampleBeanFluentImpl());
         this.string("dummy 2134452");
         return this;
     }
 
-    default SampleBeanModern fillWithNullValues() {
+    default SampleBeanFluent fillWithNullValues() {
         this.booleanPrimitive(false);
         this.date(null);
         this.intObject(Integer.valueOf(0));
@@ -57,7 +57,7 @@ public interface SampleBeanModern {
         return this;
     }
 
-    default boolean isEqual(SampleBeanModern other) {
+    default boolean isEqual(SampleBeanFluent other) {
         if (this == other)
             return true;
         if (other == null)
@@ -89,16 +89,16 @@ public interface SampleBeanModern {
         return true;
     }
 
-    default void assertEqual(SampleBeanModern other) {
-        BeanTestUtil.assertEqualsBean(SampleBeanModern.class, BeanStyle.MODERN, this, other);
+    default void assertEqual(SampleBeanFluent other) {
+        BeanTestUtil.assertEqualsBean(SampleBeanFluent.class, BeanStyle.FLUENT, this, other);
     }
 
-    default void assertEqual(SampleBeanModern other, boolean requireNestedObjectsSame) {
-        BeanTestUtil.assertEqualsBean(SampleBeanModern.class, BeanStyle.MODERN, this, other,
+    default void assertEqual(SampleBeanFluent other, boolean requireNestedObjectsSame) {
+        BeanTestUtil.assertEqualsBean(SampleBeanFluent.class, BeanStyle.FLUENT, this, other,
                 requireNestedObjectsSame);
     }
 
-    default void copyTo(SampleBeanModern other) {
+    default void copyTo(SampleBeanFluent other) {
         other.booleanPrimitive(this.booleanPrimitive());
         other.intObject(this.intObject());
         other.date(this.date());

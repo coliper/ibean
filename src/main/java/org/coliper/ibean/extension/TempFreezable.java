@@ -38,7 +38,7 @@ public interface TempFreezable<T> extends Freezable<T> {
      * frozen has no effect.
      *
      * @return this bean, for chaining with setter calls in
-     *         {@link org.coliper.ibean.beanstyle.ModernBeanStyle}
+     *         {@link org.coliper.ibean.beanstyle.FluentBeanStyle}
      */
     T unfreeze();
 }

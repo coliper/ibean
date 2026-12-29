@@ -357,14 +357,14 @@ public abstract class AbstractCustomExtensionTest extends AbstractFactoryTest {
       //@formatter:on
     }
 
-    public static interface ModernBean extends TextNormalizer, AccessCounting {
+    public static interface FluentBean extends TextNormalizer, AccessCounting {
       //@formatter:off
         String name();
-        ModernBean name(String name);
+        FluentBean name(String name);
         Optional<String> comment();
-        ModernBean comment(String comment);
+        FluentBean comment(String comment);
         int age();
-        ModernBean age(int age);
+        FluentBean age(int age);
       //@formatter:on
     }
 
@@ -836,13 +836,13 @@ public abstract class AbstractCustomExtensionTest extends AbstractFactoryTest {
     }
 
     // ---------------------------------------------------------------------
-    // modern bean style
+    // fluent bean style
     // ---------------------------------------------------------------------
 
     @Test
-    public void testModernSetterInterceptionWithChaining() {
-        ModernBean bean = this.factoryModern.create(ModernBean.class);
-        ModernBean returned = bean.name("  Bob  ").age(4);
+    public void testFluentSetterInterceptionWithChaining() {
+        FluentBean bean = this.factoryFluent.create(FluentBean.class);
+        FluentBean returned = bean.name("  Bob  ").age(4);
         assertThat(returned).isSameAs(bean);
         assertThat(bean.name()).isEqualTo("Bob");
         assertThat(bean.age()).isEqualTo(4);
@@ -850,16 +850,16 @@ public abstract class AbstractCustomExtensionTest extends AbstractFactoryTest {
     }
 
     @Test
-    public void testModernSetterInterceptionRejectsValue() {
-        ModernBean bean = this.factoryModern.create(ModernBean.class).name("Bob");
+    public void testFluentSetterInterceptionRejectsValue() {
+        FluentBean bean = this.factoryFluent.create(FluentBean.class).name("Bob");
         assertThatExceptionOfType(IllegalArgumentException.class)
                 .isThrownBy(() -> bean.name("B#b"));
         assertThat(bean.name()).isEqualTo("Bob");
     }
 
     @Test
-    public void testModernOptionalGetterInterceptedWithUnwrappedValue() {
-        ModernBean bean = this.factoryModern.create(ModernBean.class);
+    public void testFluentOptionalGetterInterceptedWithUnwrappedValue() {
+        FluentBean bean = this.factoryFluent.create(FluentBean.class);
         // TextNormalizer gets null, not Optional.empty(), and replaces it by ""
         assertThat(bean.comment()).contains("");
         assertThat(bean.lastGetterValueSeen()).isEqualTo("");
@@ -870,13 +870,13 @@ public abstract class AbstractCustomExtensionTest extends AbstractFactoryTest {
     }
 
     @Test
-    public void testModernExtensionMethods() throws Exception {
-        ModernBean bean = this.factoryModern.create(ModernBean.class).name("Bob").comment("x");
-        assertThat(bean.beanTypeName()).isEqualTo("ModernBean");
+    public void testFluentExtensionMethods() throws Exception {
+        FluentBean bean = this.factoryFluent.create(FluentBean.class).name("Bob").comment("x");
+        assertThat(bean.beanTypeName()).isEqualTo("FluentBean");
         assertThat(bean.countNonNullFields()).isEqualTo(3);
         bean.assertNoEmptyTexts();
         assertThat(bean.initializedBean()).isSameAs(bean);
-        assertThat(bean.creatingFactory()).isSameAs(this.factoryModern);
+        assertThat(bean.creatingFactory()).isSameAs(this.factoryFluent);
     }
 
     // ---------------------------------------------------------------------

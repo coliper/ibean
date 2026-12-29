@@ -14,8 +14,8 @@ import org.coliper.ibean.PrimitivesBeanClassic;
 import org.coliper.ibean.PrimitivesBeanClassicImpl;
 import org.coliper.ibean.SampleBeanClassic;
 import org.coliper.ibean.SampleBeanClassicImpl;
-import org.coliper.ibean.SampleBeanModern;
-import org.coliper.ibean.SampleBeanModernImpl;
+import org.coliper.ibean.SampleBeanFluent;
+import org.coliper.ibean.SampleBeanFluentImpl;
 import org.junit.Test;
 
 public abstract class AbstractBeanSetterGetterTest extends AbstractFactoryTest {
@@ -43,10 +43,10 @@ public abstract class AbstractBeanSetterGetterTest extends AbstractFactoryTest {
     }
 
     @Test
-    public void testSampleBeanModernDefaultValues() {
-        SampleBeanModernImpl expected = new SampleBeanModernImpl();
-        SampleBeanModern bean = this.factoryModern.create(SampleBeanModern.class);
-        BeanTestUtil.assertEqualsBean(SampleBeanModern.class, BeanStyle.MODERN, expected, bean);
+    public void testSampleBeanFluentDefaultValues() {
+        SampleBeanFluentImpl expected = new SampleBeanFluentImpl();
+        SampleBeanFluent bean = this.factoryFluent.create(SampleBeanFluent.class);
+        BeanTestUtil.assertEqualsBean(SampleBeanFluent.class, BeanStyle.FLUENT, expected, bean);
     }
 
     @Test
@@ -64,17 +64,17 @@ public abstract class AbstractBeanSetterGetterTest extends AbstractFactoryTest {
     }
 
     @Test
-    public void testSampleBeanModernWithValues() throws Exception {
-        SampleBeanModern expected = new SampleBeanModernImpl().fillWithTestValues();
-        SampleBeanModern bean = this.factoryModern.create(SampleBeanModern.class);
+    public void testSampleBeanFluentWithValues() throws Exception {
+        SampleBeanFluent expected = new SampleBeanFluentImpl().fillWithTestValues();
+        SampleBeanFluent bean = this.factoryFluent.create(SampleBeanFluent.class);
         assertNotNull(bean);
 
         expected.copyTo(bean);
-        BeanTestUtil.assertEqualsBean(SampleBeanModern.class, BeanStyle.MODERN, expected, bean);
+        BeanTestUtil.assertEqualsBean(SampleBeanFluent.class, BeanStyle.FLUENT, expected, bean);
 
         expected.fillWithNullValues();
         expected.copyTo(bean);
-        BeanTestUtil.assertEqualsBean(SampleBeanModern.class, BeanStyle.MODERN, expected, bean);
+        BeanTestUtil.assertEqualsBean(SampleBeanFluent.class, BeanStyle.FLUENT, expected, bean);
     }
 
     @Test

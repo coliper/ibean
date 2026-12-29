@@ -48,12 +48,12 @@ public abstract class AbstractLazyInitTest extends AbstractFactoryTest {
 
     @Test
     public void testCombined() {
-        assertThat(this.factoryModern.create(Endless.class).other().other().other()).isNotNull();
+        assertThat(this.factoryFluent.create(Endless.class).other().other().other()).isNotNull();
     }
 
     @Test
     public void testParentAndChild() {
-        Parent parent = this.factoryModern.create(Parent.class);
+        Parent parent = this.factoryFluent.create(Parent.class);
         Child child = parent.child();
         assertThat(child).isNotNull();
         assertThat(child.parent()).isNull();

@@ -253,7 +253,7 @@ This pattern becomes even more useful with fluent setters, see [Bean Styles](#be
   [`Freezable`](#freezable-and-tempfreezable).
 * **Put creation code into a static factory method** of the bean interface. This keeps the
   `Builder` interface out of the rest of your code and is a good place for completeness checks.
-  The [modern bean style sample][_BeanStyleSample] shows this pattern:
+  The [fluent bean style sample][_BeanStyleSample] shows this pattern:
 
   ```Java
   static Person create(Function<Person.Builder, Person> init) {
@@ -380,7 +380,7 @@ public interface Person {
   the property type.
 * Setters start with `set`, have exactly one parameter of the property type and return `void`.
 
-### Modern Bean Style
+### Fluent Bean Style
 
 Getters and setters are both named like the property. Setters return the bean, so calls can be
 chained:
@@ -426,7 +426,7 @@ Person person = IBean.newOf(Person.Builder.class)
 
 ### Bean Styles Allowing Optional Return Types
 
-Getters may return `Optional<T>` instead of `T` in the modern bean style and in the
+Getters may return `Optional<T>` instead of `T` in the fluent bean style and in the
 *classic bean style with Optional support*. The setter still takes the plain value `T`:
 
 ```Java
@@ -454,11 +454,11 @@ The plain classic style does not accept `Optional` getters. Using one there fail
 ### Choosing a Bean Style
 
 The bean style is a setting of the factory, so all beans created by one factory use the same
-style. To use the modern style for `IBean.newOf()`:
+style. To use the fluent style for `IBean.newOf()`:
 
 ```Java
 IBean.setFactory(CodegenIBeanFactory.builder()
-        .withBeanStyleModern()               // or withBeanStyleClassicWithOptional()
+        .withBeanStyleFluent()               // or withBeanStyleClassicWithOptional()
         .withDefaultInterfaceSupport()
         .build());
 ```
@@ -691,7 +691,7 @@ A clone always starts with the initial state of all other extension interfaces. 
 the clone of a frozen bean is not frozen, and a clone is not marked as modified.
 
 Clones are handy for creating modified copies of beans that are otherwise used read-only. The
-[modern bean style sample][_BeanStyleSample] shows this for an immutable `Person` whose
+[fluent bean style sample][_BeanStyleSample] shows this for an immutable `Person` whose
 `clone()` returns its `Builder`:
 
 ```Java
@@ -962,7 +962,7 @@ it the global factory of `IBean`, typically once at application start:
 
 ```Java
 IBean.setFactory(CodegenIBeanFactory.builder()
-        .withBeanStyleModern()
+        .withBeanStyleFluent()
         .withToStringStyle(ToStringStyle.MULTI_LINE_STYLE)
         .withDefaultInterfaceSupport()
         .build());
@@ -984,7 +984,7 @@ The builder offers these settings:
 |---|---|
 | `withBeanStyleClassic()` | classic JavaBean style (default) |
 | `withBeanStyleClassicWithOptional()` | classic style with `Optional` getters |
-| `withBeanStyleModern()` | modern fluent style with `Optional` getters |
+| `withBeanStyleFluent()` | fluent style with `Optional` getters |
 | `withBeanStyleCustom(style, generator)` | your own bean style |
 | `withToStringStyle(style)` | format of `toString()` (default `SHORT_PREFIX_STYLE`) |
 | `withDefaultInterfaceSupport()` | enables all built-in extension interfaces (JSON support only if the JSON library is available) |
@@ -1019,7 +1019,7 @@ You can also configure the proxy based factory explicitly:
 
 ```Java
 IBean.setFactory(ProxyIBeanFactory.builder()
-        .withBeanStyle(BeanStyle.MODERN)
+        .withBeanStyle(BeanStyle.FLUENT)
         .withDefaultInterfaceSupport()
         .build());
 ```
@@ -1095,5 +1095,5 @@ boilerplate code for value objects:
 [_Jackson2ModuleForIBeans]: $javadoc.url$/org/coliper/ibean/extension/Jackson2ModuleForIBeans.html
 [_Jackson3ModuleForIBeans]: $javadoc.url$/org/coliper/ibean/extension/Jackson3ModuleForIBeans.html
 [_GsonSerializerDeserializerForIBeans]: $javadoc.url$/org/coliper/ibean/extension/GsonSerializerDeserializerForIBeans.html
-[_BeanStyleSample]: $source.url$/src/test/java/org/coliper/ibean/samples/ModernBeanStyleSample.java
+[_BeanStyleSample]: $source.url$/src/test/java/org/coliper/ibean/samples/FluentBeanStyleSample.java
 [_UserGuideSample]: $source.url$/src/test/java/org/coliper/ibean/samples/UserGuideExamples.java

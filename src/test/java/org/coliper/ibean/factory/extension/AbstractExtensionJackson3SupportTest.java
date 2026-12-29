@@ -10,7 +10,7 @@ import org.coliper.ibean.BeanTestUtil;
 import org.coliper.ibean.IBeanFactory;
 import org.coliper.ibean.PrimitivesBeanClassic;
 import org.coliper.ibean.PrimitivesBeanClassicImpl;
-import org.coliper.ibean.SampleBeanModern;
+import org.coliper.ibean.SampleBeanFluent;
 import org.coliper.ibean.extension.Jackson2ModuleForIBeans;
 import org.coliper.ibean.extension.Jackson2Support;
 import org.coliper.ibean.extension.Jackson3ModuleForIBeans;
@@ -28,27 +28,27 @@ import tools.jackson.databind.json.JsonMapper;
 public abstract class AbstractExtensionJackson3SupportTest extends AbstractFactoryTest {
 
     private ObjectMapper jackson3Classic;
-    private ObjectMapper jackson3Modern;
+    private ObjectMapper jackson3Fluent;
 
     public static interface PrimitivesBeanClassicJackson3
             extends PrimitivesBeanClassic, Jackson3Support {
     }
 
-    public static interface SampleBeanModernJackson3 extends SampleBeanModern, Jackson3Support {
+    public static interface SampleBeanFluentJackson3 extends SampleBeanFluent, Jackson3Support {
     }
 
     public static interface Nested extends Jackson3Support {
-        SampleBeanModernJackson3 sample1();
+        SampleBeanFluentJackson3 sample1();
 
-        Nested sample1(SampleBeanModernJackson3 b);
+        Nested sample1(SampleBeanFluentJackson3 b);
 
-        SampleBeanModernJackson3 sample2();
+        SampleBeanFluentJackson3 sample2();
 
-        Nested sample2(SampleBeanModernJackson3 b);
+        Nested sample2(SampleBeanFluentJackson3 b);
 
-        SampleBeanModernJackson3 sample3();
+        SampleBeanFluentJackson3 sample3();
 
-        Nested sample3(SampleBeanModernJackson3 b);
+        Nested sample3(SampleBeanFluentJackson3 b);
 
         Nested date(Date d);
 
@@ -101,7 +101,7 @@ public abstract class AbstractExtensionJackson3SupportTest extends AbstractFacto
     @Before
     public void createObjectMappers() {
         this.jackson3Classic = this.createObjectMapper(factoryClassic);
-        this.jackson3Modern = this.createObjectMapper(factoryModern);
+        this.jackson3Fluent = this.createObjectMapper(factoryFluent);
     }
 
     private ObjectMapper createObjectMapper(IBeanFactory factory) {
@@ -159,35 +159,35 @@ public abstract class AbstractExtensionJackson3SupportTest extends AbstractFacto
     }
 
     @Test
-    public void testModernStyleTestValues() throws Exception {
+    public void testFluentStyleTestValues() throws Exception {
         final boolean requireNestedObjectsSame = false;
         String json;
-        SampleBeanModern root = this.factoryModern.create(SampleBeanModernJackson3.class)
+        SampleBeanFluent root = this.factoryFluent.create(SampleBeanFluentJackson3.class)
                 .fillWithTestValues().self(null);
-        json = this.jackson3Modern.writeValueAsString(root);
+        json = this.jackson3Fluent.writeValueAsString(root);
         assertThat(json).contains("\"booleanPrimitive\":true");
         // Jackson 3 writes dates as ISO-8601 strings by default
         assertThat(json).contains("\"date\":\"1970-01-01T00:00:00.000");
         assertThat(json).contains("\"intObject\":2147483647");
         assertThat(json).contains("self\":null");
         assertThat(json).contains("\"string\":\"dummy 2134452\"");
-        SampleBeanModern copy = this.jackson3Modern.readValue(json, SampleBeanModernJackson3.class);
+        SampleBeanFluent copy = this.jackson3Fluent.readValue(json, SampleBeanFluentJackson3.class);
         copy.assertEqual(root, requireNestedObjectsSame);
     }
 
     @Test
-    public void testModernStyleNullValues() throws Exception {
+    public void testFluentStyleNullValues() throws Exception {
         final boolean requireNestedObjectsSame = false;
         String json;
-        SampleBeanModern root =
-                this.factoryModern.create(SampleBeanModernJackson3.class).fillWithNullValues();
-        json = this.jackson3Modern.writeValueAsString(root);
+        SampleBeanFluent root =
+                this.factoryFluent.create(SampleBeanFluentJackson3.class).fillWithNullValues();
+        json = this.jackson3Fluent.writeValueAsString(root);
         assertThat(json).contains("\"booleanPrimitive\":false");
         assertThat(json).contains("\"date\":null");
         assertThat(json).contains("\"intObject\":0");
         assertThat(json).contains("self\":null");
         assertThat(json).contains("\"string\":null");
-        SampleBeanModern copy = this.jackson3Modern.readValue(json, SampleBeanModernJackson3.class);
+        SampleBeanFluent copy = this.jackson3Fluent.readValue(json, SampleBeanFluentJackson3.class);
         copy.assertEqual(root, requireNestedObjectsSame);
     }
 
@@ -196,49 +196,49 @@ public abstract class AbstractExtensionJackson3SupportTest extends AbstractFacto
         final boolean requireNestedObjectsSame = false;
         final Date now = new Date(System.currentTimeMillis() / 1000 * 1000);
         String json;
-        Nested root = this.factoryModern.create(Nested.class).date(now)
-                .sample1(this.factoryModern.create(SampleBeanModernJackson3.class))
-                .sample3(this.factoryModern.create(SampleBeanModernJackson3.class));
-        json = this.jackson3Modern.writeValueAsString(root);
-        Nested copy = this.jackson3Modern.readValue(json, Nested.class);
-        BeanTestUtil.assertEqualsBean(Nested.class, BeanStyle.MODERN, root, copy,
+        Nested root = this.factoryFluent.create(Nested.class).date(now)
+                .sample1(this.factoryFluent.create(SampleBeanFluentJackson3.class))
+                .sample3(this.factoryFluent.create(SampleBeanFluentJackson3.class));
+        json = this.jackson3Fluent.writeValueAsString(root);
+        Nested copy = this.jackson3Fluent.readValue(json, Nested.class);
+        BeanTestUtil.assertEqualsBean(Nested.class, BeanStyle.FLUENT, root, copy,
                 requireNestedObjectsSame);
     }
 
     @Test
     public void testPolymorphicRoot() throws Exception {
-        Cat cat = this.factoryModern.create(Cat.class).name("Tom").lives(9);
-        String json = this.jackson3Modern.writerFor(Animal.class).writeValueAsString(cat);
+        Cat cat = this.factoryFluent.create(Cat.class).name("Tom").lives(9);
+        String json = this.jackson3Fluent.writerFor(Animal.class).writeValueAsString(cat);
         assertThat(json).isEqualTo("{\"@type\":\"cat\",\"lives\":9,\"name\":\"Tom\"}");
 
-        Animal copy = this.jackson3Modern.readValue(json, Animal.class);
+        Animal copy = this.jackson3Fluent.readValue(json, Animal.class);
         assertThat(copy).isInstanceOf(Cat.class).isEqualTo(cat);
     }
 
     @Test
     public void testPolymorphicTypeIdNotFirst() throws Exception {
         // the type id may appear anywhere in the object
-        Animal copy = this.jackson3Modern
+        Animal copy = this.jackson3Fluent
                 .readValue("{\"lives\":7,\"@type\":\"cat\",\"name\":\"Tom\"}", Animal.class);
         assertThat(copy)
-                .isEqualTo(this.factoryModern.create(Cat.class).name("Tom").lives(7));
+                .isEqualTo(this.factoryFluent.create(Cat.class).name("Tom").lives(7));
     }
 
     @Test
     public void testPolymorphicProperty() throws Exception {
-        Owner owner = this.factoryModern.create(Owner.class).name("Jon")
-                .pet(this.factoryModern.create(Dog.class).name("Odie"));
-        String json = this.jackson3Modern.writeValueAsString(owner);
+        Owner owner = this.factoryFluent.create(Owner.class).name("Jon")
+                .pet(this.factoryFluent.create(Dog.class).name("Odie"));
+        String json = this.jackson3Fluent.writeValueAsString(owner);
         assertThat(json).contains("\"pet\":{\"@type\":\"dog\",\"name\":\"Odie\"}");
 
-        Owner copy = this.jackson3Modern.readValue(json, Owner.class);
+        Owner copy = this.jackson3Fluent.readValue(json, Owner.class);
         assertThat(copy.pet()).isInstanceOf(Dog.class);
         assertThat(copy).isEqualTo(owner);
     }
 
     @Test
     public void testUnknownPropertyIsRejected() {
-        assertThatThrownBy(() -> this.jackson3Modern
+        assertThatThrownBy(() -> this.jackson3Fluent
                 .readValue("{\"name\":\"Tom\",\"color\":\"grey\"}", BothJacksonVersions.class))
                         .hasStackTraceContaining("unknown property")
                         .hasStackTraceContaining("color");
@@ -247,30 +247,30 @@ public abstract class AbstractExtensionJackson3SupportTest extends AbstractFacto
     @Test
     public void testNoJsonObjectIsRejected() {
         assertThatThrownBy(
-                () -> this.jackson3Modern.readValue("[1,2]", BothJacksonVersions.class))
+                () -> this.jackson3Fluent.readValue("[1,2]", BothJacksonVersions.class))
                         .isInstanceOf(tools.jackson.core.JacksonException.class);
     }
 
     @Test
     public void testEmptyObject() throws Exception {
-        BothJacksonVersions copy = this.jackson3Modern.readValue("{}", BothJacksonVersions.class);
-        assertThat(copy).isEqualTo(this.factoryModern.create(BothJacksonVersions.class));
+        BothJacksonVersions copy = this.jackson3Fluent.readValue("{}", BothJacksonVersions.class);
+        assertThat(copy).isEqualTo(this.factoryFluent.create(BothJacksonVersions.class));
     }
 
     @Test
     public void testBeanSupportingJackson2AndJackson3() throws Exception {
         BothJacksonVersions bean =
-                this.factoryModern.create(BothJacksonVersions.class).name("John").age(42);
+                this.factoryFluent.create(BothJacksonVersions.class).name("John").age(42);
         com.fasterxml.jackson.databind.ObjectMapper jackson2 =
                 new com.fasterxml.jackson.databind.ObjectMapper()
-                        .registerModule(new Jackson2ModuleForIBeans(this.factoryModern));
+                        .registerModule(new Jackson2ModuleForIBeans(this.factoryFluent));
 
-        String json3 = this.jackson3Modern.writeValueAsString(bean);
+        String json3 = this.jackson3Fluent.writeValueAsString(bean);
         String json2 = jackson2.writeValueAsString(bean);
         assertThat(json3).isEqualTo("{\"age\":42,\"name\":\"John\"}");
         assertThat(json2).isEqualTo(json3);
 
-        assertThat(this.jackson3Modern.readValue(json2, BothJacksonVersions.class))
+        assertThat(this.jackson3Fluent.readValue(json2, BothJacksonVersions.class))
                 .isEqualTo(bean);
         assertThat(jackson2.readValue(json3, BothJacksonVersions.class)).isEqualTo(bean);
     }

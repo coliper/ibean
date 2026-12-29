@@ -16,8 +16,8 @@ import org.coliper.ibean.PrimitivesBeanClassic;
 import org.coliper.ibean.PrimitivesBeanClassicImpl;
 import org.coliper.ibean.SampleBeanClassic;
 import org.coliper.ibean.SampleBeanClassicImpl;
-import org.coliper.ibean.SampleBeanModern;
-import org.coliper.ibean.SampleBeanModernImpl;
+import org.coliper.ibean.SampleBeanFluent;
+import org.coliper.ibean.SampleBeanFluentImpl;
 import org.junit.Test;
 
 public abstract class AbstractBeanEqualsTest extends AbstractFactoryTest {
@@ -62,10 +62,10 @@ public abstract class AbstractBeanEqualsTest extends AbstractFactoryTest {
     }
 
     @Test
-    public void testSampleBeanModern() throws Exception {
-        SampleBeanModernImpl regularBean = new SampleBeanModernImpl();
-        SampleBeanModern bean1 = this.factoryModern.create(SampleBeanModern.class);
-        SampleBeanModern bean2 = this.factoryModern.create(SampleBeanModern.class);
+    public void testSampleBeanFluent() throws Exception {
+        SampleBeanFluentImpl regularBean = new SampleBeanFluentImpl();
+        SampleBeanFluent bean1 = this.factoryFluent.create(SampleBeanFluent.class);
+        SampleBeanFluent bean2 = this.factoryFluent.create(SampleBeanFluent.class);
 
         assertTrue(bean1.equals(bean2)); // initially both beans are empty:
                                          // beans equal

@@ -44,7 +44,7 @@ import org.coliper.ibean.proxy.ProxyIBeanFactory;
  * <pre>
  * <code>
  *     IBean.setFactory(CodegenIBeanFactory.builder()
- *             .withBeanStyleModern()
+ *             .withBeanStyleFluent()
  *             .withDefaultInterfaceSupport()
  *             .build());
  * </code>

@@ -25,7 +25,7 @@ import org.junit.Test;
 /**
  * This is a test case that shows an example usage of the IBean framework. In particular it shows
  *   - alternate configuration of the bean factory 
- *   - usage of ModernBeanStyle
+ *   - usage of FluentBeanStyle
  *   - usage of extension interfaces Completable and OptionalSupport to prevent null-pointer errors
  *   - usage of default methods to add additional functionality to beans
  *   
@@ -41,20 +41,20 @@ import org.junit.Test;
  * code to work properly.
  *  
  * The test case contains only one real test method, showUsage(). It contains following parts:  
- *   - Method initIBean() shows how to reconfigure the bean factory (here to use modern bean style).
+ *   - Method initIBean() shows how to reconfigure the bean factory (here to use fluent bean style).
  *   - We define interface CommonBeanSuperInterface as a bundle for used extension interfaces.
  *   - Interface Person is a sample of a bean type how it could exist in a real world scenario.
  *   - showUsage() demonstrates creation of Person beans and accessing its methods and fields  
  */
-public class ModernBeanStyleSample {
+public class FluentBeanStyleSample {
 
     @Before
     public void initIBean() {
-        // We use a modern bean style with Optional support. Therefore we need
+        // We use a fluent bean style with Optional support. Therefore we need
         // to set a custom factory into IBean. In real life you will do this
         // once during initialization of the application.
         IBean.setFactory(CodegenIBeanFactory.builder().withDefaultInterfaceSupport()
-                .withBeanStyleModern().build());
+                .withBeanStyleFluent().build());
     }
 
     // Usually you have a lot of bean classes that should all behave similar.

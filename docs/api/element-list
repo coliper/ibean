@@ -1,6 +1,9 @@
 org.coliper.ibean
 org.coliper.ibean.beanstyle
+org.coliper.ibean.codegen
+org.coliper.ibean.codegen.extension
 org.coliper.ibean.extension
+org.coliper.ibean.extension.custom
 org.coliper.ibean.proxy
 org.coliper.ibean.proxy.handler
 org.coliper.ibean.util

@@ -20,20 +20,20 @@ import java.util.Date;
  * @author alex@coliper.org
  *
  */
-public class SampleBeanModernImpl implements SampleBeanModern {
+public class SampleBeanFluentImpl implements SampleBeanFluent {
     private Integer intObject;
     private boolean booleanPrimitive;
     private Date date;
     private String string;
-    private SampleBeanModern self;
+    private SampleBeanFluent self;
 
     /*
      * (non-Javadoc)
      * 
-     * @see org.coliper.ibean.SampleBeanModern#intObject(java.lang.Integer)
+     * @see org.coliper.ibean.SampleBeanFluent#intObject(java.lang.Integer)
      */
     @Override
-    public SampleBeanModern intObject(Integer i) {
+    public SampleBeanFluent intObject(Integer i) {
         this.intObject = i;
         return this;
     }
@@ -41,7 +41,7 @@ public class SampleBeanModernImpl implements SampleBeanModern {
     /*
      * (non-Javadoc)
      * 
-     * @see org.coliper.ibean.SampleBeanModern#intObject()
+     * @see org.coliper.ibean.SampleBeanFluent#intObject()
      */
     @Override
     public Integer intObject() {
@@ -51,10 +51,10 @@ public class SampleBeanModernImpl implements SampleBeanModern {
     /*
      * (non-Javadoc)
      * 
-     * @see org.coliper.ibean.SampleBeanModern#booleanPrimitive(boolean)
+     * @see org.coliper.ibean.SampleBeanFluent#booleanPrimitive(boolean)
      */
     @Override
-    public SampleBeanModern booleanPrimitive(boolean b) {
+    public SampleBeanFluent booleanPrimitive(boolean b) {
         this.booleanPrimitive = b;
         return this;
     }
@@ -62,7 +62,7 @@ public class SampleBeanModernImpl implements SampleBeanModern {
     /*
      * (non-Javadoc)
      * 
-     * @see org.coliper.ibean.SampleBeanModern#booleanPrimitive()
+     * @see org.coliper.ibean.SampleBeanFluent#booleanPrimitive()
      */
     @Override
     public boolean booleanPrimitive() {
@@ -72,10 +72,10 @@ public class SampleBeanModernImpl implements SampleBeanModern {
     /*
      * (non-Javadoc)
      * 
-     * @see org.coliper.ibean.SampleBeanModern#date(java.util.Date)
+     * @see org.coliper.ibean.SampleBeanFluent#date(java.util.Date)
      */
     @Override
-    public SampleBeanModern date(Date d) {
+    public SampleBeanFluent date(Date d) {
         this.date = d;
         return this;
     }
@@ -83,7 +83,7 @@ public class SampleBeanModernImpl implements SampleBeanModern {
     /*
      * (non-Javadoc)
      * 
-     * @see org.coliper.ibean.SampleBeanModern#date()
+     * @see org.coliper.ibean.SampleBeanFluent#date()
      */
     @Override
     public Date date() {
@@ -93,10 +93,10 @@ public class SampleBeanModernImpl implements SampleBeanModern {
     /*
      * (non-Javadoc)
      * 
-     * @see org.coliper.ibean.SampleBeanModern#string(java.lang.String)
+     * @see org.coliper.ibean.SampleBeanFluent#string(java.lang.String)
      */
     @Override
-    public SampleBeanModern string(String s) {
+    public SampleBeanFluent string(String s) {
         this.string = s;
         return this;
     }
@@ -104,7 +104,7 @@ public class SampleBeanModernImpl implements SampleBeanModern {
     /*
      * (non-Javadoc)
      * 
-     * @see org.coliper.ibean.SampleBeanModern#string()
+     * @see org.coliper.ibean.SampleBeanFluent#string()
      */
     @Override
     public String string() {
@@ -114,21 +114,21 @@ public class SampleBeanModernImpl implements SampleBeanModern {
     /*
      * (non-Javadoc)
      * 
-     * @see org.coliper.ibean.SampleBeanModern#self()
+     * @see org.coliper.ibean.SampleBeanFluent#self()
      */
     @Override
-    public SampleBeanModern self() {
+    public SampleBeanFluent self() {
         return this.self;
     }
 
     /*
      * (non-Javadoc)
      * 
-     * @see org.coliper.ibean.SampleBeanModern#self(org.coliper.ibean.
-     * SampleBeanModern)
+     * @see org.coliper.ibean.SampleBeanFluent#self(org.coliper.ibean.
+     * SampleBeanFluent)
      */
     @Override
-    public SampleBeanModern self(SampleBeanModern s) {
+    public SampleBeanFluent self(SampleBeanFluent s) {
         this.self = s;
         return this;
     }

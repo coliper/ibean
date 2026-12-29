@@ -67,7 +67,7 @@ public interface Person {
 }
 ```
 
-**ModernBeanStyle** (with fluent API, Optional support):
+**FluentBeanStyle** (setters return the bean for chaining, Optional support):
 ```java
 public interface Person {
     String name();
@@ -94,7 +94,7 @@ src/
 │   ├── IBeanFieldMetaInfo.java       # Metadata about bean fields
 │   ├── beanstyle/                    # Bean style implementations
 │   │   ├── ClassicBeanStyle.java
-│   │   └── ModernBeanStyle.java
+│   │   └── FluentBeanStyle.java
 │   ├── extension/                    # Extension interfaces
 │   │   ├── ModificationAware.java
 │   │   ├── Freezable.java
@@ -128,7 +128,8 @@ src/
 - Uses Gradle for build management
 - Java source/target compatibility: Java 17
 - Publishes to Maven Central
-- Includes javadoc generation with custom stylesheet
+- Includes javadoc generation with the standard javadoc stylesheet (a custom stylesheet replaces
+  the standard one completely and breaks the layout as soon as the javadoc version changes)
 
 ## Development Guidelines for AI Agents
 
@@ -217,8 +218,12 @@ src/
 # Build the project
 ./gradlew build
 
-# Generate JavaDoc
+# Generate JavaDoc (into build/docs/javadoc)
 ./gradlew javadoc
+
+# Regenerate all documentation: docs/index.md, docs/userguide.md, docs/api (replaced by the
+# generated JavaDoc) and build/README.md (to be copied to the project root)
+./gradlew createFullDoc
 
 # Run tests
 ./gradlew test

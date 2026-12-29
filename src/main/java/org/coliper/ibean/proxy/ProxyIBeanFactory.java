@@ -30,7 +30,7 @@ import org.coliper.ibean.IBeanFactory;
 import org.coliper.ibean.IBeanMetaInfoParser;
 import org.coliper.ibean.IBeanTypeMetaInfo;
 import org.coliper.ibean.beanstyle.ClassicBeanStyleWithOptionalSupport;
-import org.coliper.ibean.beanstyle.ModernBeanStyle;
+import org.coliper.ibean.beanstyle.FluentBeanStyle;
 import org.coliper.ibean.extension.Freezable;
 import org.coliper.ibean.extension.NullSafe;
 import org.coliper.ibean.extension.custom.ExtensionSupport;
@@ -65,7 +65,7 @@ import com.google.common.collect.ImmutableList;
  * <pre>
  * <code>
  * ProxyIBeanFactory factory = ProxyIBeanFactory.builder()
- *         .withBeanStyle(BeanStyle.MODERN)
+ *         .withBeanStyle(BeanStyle.FLUENT)
  *         .withToStringStyle(ToStringStyle.JSON_STYLE)
  *         .withDefaultInterfaceSupport()
  *         .withInterfaceSupport(new ExtensionSupport(Trimmed.class, TrimmedHandler.class))
@@ -187,8 +187,8 @@ public class ProxyIBeanFactory implements IBeanFactory {
             if (beanStyle instanceof ClassicBeanStyleWithOptionalSupport) {
                 return BeanStyleHandler.CLASSIC_WITH_OPTIONAL_SUPPORT_HANDLER;
             }
-            if (beanStyle instanceof ModernBeanStyle) {
-                return BeanStyleHandler.MODERN_HANDLER;
+            if (beanStyle instanceof FluentBeanStyle) {
+                return BeanStyleHandler.FLUENT_HANDLER;
             }
             return BeanStyleHandler.DEFAULT_HANDLER;
         }

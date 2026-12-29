@@ -94,7 +94,7 @@ import com.google.common.collect.ImmutableMap;
  * <pre>
  * <code>
  * CodegenIBeanFactory factory = CodegenIBeanFactory.builder()
- *         .withBeanStyleModern()
+ *         .withBeanStyleFluent()
  *         .withToStringStyle(ToStringStyle.JSON_STYLE)
  *         .withDefaultInterfaceSupport()
  *         .build();
@@ -289,7 +289,7 @@ public class CodegenIBeanFactory implements IBeanFactory {
      * <pre>
      * <code>
      * CodegenIBeanFactory factory = CodegenIBeanFactory.builder()
-     *         .withBeanStyleModern()
+     *         .withBeanStyleFluent()
      *         .withToStringStyle(ToStringStyle.JSON_STYLE)
      *         .withDefaultInterfaceSupport()
      *         .build();
@@ -354,15 +354,15 @@ public class CodegenIBeanFactory implements IBeanFactory {
         }
 
         /**
-         * Uses the modern bean style ({@link BeanStyle#MODERN}) with getters
+         * Uses the fluent bean style ({@link BeanStyle#FLUENT}) with getters
          * and setters named like the property, chainable setters and
          * {@code Optional} support in getters.
          *
          * @return the {@code Builder} instance itself to enable chained calls
          */
-        public Builder withBeanStyleModern() {
-            this.beanStyle = BeanStyle.MODERN;
-            this.beanStyleHandler = BeanStyleSpecificCodeGenerator.MODERN;
+        public Builder withBeanStyleFluent() {
+            this.beanStyle = BeanStyle.FLUENT;
+            this.beanStyleHandler = BeanStyleSpecificCodeGenerator.FLUENT;
             return this;
         }
 

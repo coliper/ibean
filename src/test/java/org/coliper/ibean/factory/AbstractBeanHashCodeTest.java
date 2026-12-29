@@ -14,8 +14,8 @@ import org.coliper.ibean.PrimitivesBeanClassic;
 import org.coliper.ibean.PrimitivesBeanClassicImpl;
 import org.coliper.ibean.SampleBeanClassic;
 import org.coliper.ibean.SampleBeanClassicImpl;
-import org.coliper.ibean.SampleBeanModern;
-import org.coliper.ibean.SampleBeanModernImpl;
+import org.coliper.ibean.SampleBeanFluent;
+import org.coliper.ibean.SampleBeanFluentImpl;
 import org.junit.Test;
 
 public abstract class AbstractBeanHashCodeTest extends AbstractFactoryTest {
@@ -45,11 +45,11 @@ public abstract class AbstractBeanHashCodeTest extends AbstractFactoryTest {
     }
 
     @Test
-    public void testSampleBeanModern() throws Exception {
-        SampleBeanModern regularBean = new SampleBeanModernImpl().fillWithTestValues();
+    public void testSampleBeanFluent() throws Exception {
+        SampleBeanFluent regularBean = new SampleBeanFluentImpl().fillWithTestValues();
 
-        SampleBeanModern bean1 = this.factoryModern.create(SampleBeanModern.class);
-        SampleBeanModern bean2 = this.factoryModern.create(SampleBeanModern.class);
+        SampleBeanFluent bean1 = this.factoryFluent.create(SampleBeanFluent.class);
+        SampleBeanFluent bean2 = this.factoryFluent.create(SampleBeanFluent.class);
         assertTrue(bean1.hashCode() == bean2.hashCode());
 
         regularBean.copyTo(bean1); // only bean1 has new values: beans differ

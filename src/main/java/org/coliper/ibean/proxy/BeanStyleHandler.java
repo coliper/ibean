@@ -22,7 +22,7 @@ import java.util.Optional;
 import org.coliper.ibean.BeanStyle;
 import org.coliper.ibean.beanstyle.ClassicBeanStyle;
 import org.coliper.ibean.beanstyle.ClassicBeanStyleWithOptionalSupport;
-import org.coliper.ibean.beanstyle.ModernBeanStyle;
+import org.coliper.ibean.beanstyle.FluentBeanStyle;
 import org.coliper.ibean.proxy.ProxyIBeanFactory.Builder;
 
 /**
@@ -67,10 +67,10 @@ public interface BeanStyleHandler {
     };
 
     /**
-     * Handler for {@link ModernBeanStyle}: setters return the bean, getters
+     * Handler for {@link FluentBeanStyle}: setters return the bean, getters
      * returning {@code Optional} wrap the field value.
      */
-    BeanStyleHandler MODERN_HANDLER = new BeanStyleHandler() {
+    BeanStyleHandler FLUENT_HANDLER = new BeanStyleHandler() {
 
         @Override
         public Object convertReturnValueOfGetterCall(Class<?> expectedReturnType,
@@ -94,7 +94,7 @@ public interface BeanStyleHandler {
      * styles with such setters. This default implementation throws an
      * {@code IllegalStateException}.
      * <p>
-     * See {@link #MODERN_HANDLER} for an implementation that returns the bean.
+     * See {@link #FLUENT_HANDLER} for an implementation that returns the bean.
      *
      * @param instance
      *            the bean
@@ -116,7 +116,7 @@ public interface BeanStyleHandler {
      * needs to be implemented for bean styles with such getters. This default
      * implementation throws an {@code IllegalStateException}.
      * <p>
-     * See {@link #MODERN_HANDLER} for an implementation that wraps the value
+     * See {@link #FLUENT_HANDLER} for an implementation that wraps the value
      * into an {@code Optional}.
      *
      * @param expectedReturnType

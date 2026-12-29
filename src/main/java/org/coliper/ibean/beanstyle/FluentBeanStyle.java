@@ -26,7 +26,7 @@ import org.coliper.ibean.util.ReflectionUtil;
 /**
  * Bean style with getters and setters named like the property and with
  * setters returning the bean, so that setter calls can be chained. Available
- * as {@link BeanStyle#MODERN}.
+ * as {@link BeanStyle#FLUENT}.
  * <p>
  * For each property there is
  * <ul>
@@ -61,18 +61,18 @@ import org.coliper.ibean.util.ReflectionUtil;
  *
  * @author alex@coliper.org
  */
-public class ModernBeanStyle extends BeanStyle {
+public class FluentBeanStyle extends BeanStyle {
 
     /**
      * The instance of this bean style, also available as
-     * {@link BeanStyle#MODERN}.
+     * {@link BeanStyle#FLUENT}.
      */
-    public static final ModernBeanStyle INSTANCE = new ModernBeanStyle();
+    public static final FluentBeanStyle INSTANCE = new FluentBeanStyle();
 
     /**
      * Only for subclasses, use {@link #INSTANCE} otherwise.
      */
-    protected ModernBeanStyle() {
+    protected FluentBeanStyle() {
     }
 
     /*

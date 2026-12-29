@@ -81,7 +81,7 @@ public class IMetaInfoParserInvalidBeanTypesTest {
 
     @Test(expected = InvalidIBeanTypeException.class)
     public void testIncompatibleDerivedTypes() {
-        this.parser.parse(IncompatibleDerivedTypes.class, BeanStyle.MODERN,
+        this.parser.parse(IncompatibleDerivedTypes.class, BeanStyle.FLUENT,
                 Collections.emptyList());
     }
 
@@ -106,7 +106,7 @@ public class IMetaInfoParserInvalidBeanTypesTest {
 
     @Test(expected = InvalidIBeanTypeException.class)
     public void testIncompatibleCapitalization() {
-        this.parser.parse(IncompatibleCapitalization.class, BeanStyle.MODERN,
+        this.parser.parse(IncompatibleCapitalization.class, BeanStyle.FLUENT,
                 Collections.emptyList());
     }
 
@@ -202,11 +202,11 @@ public class IMetaInfoParserInvalidBeanTypesTest {
 
     @Test(expected = InvalidIBeanTypeException.class)
     public void testWrongStyle1() {
-        this.parser.parse(SampleBeanModern.class, BeanStyle.CLASSIC, Collections.emptyList());
+        this.parser.parse(SampleBeanFluent.class, BeanStyle.CLASSIC, Collections.emptyList());
     }
 
     @Test(expected = InvalidIBeanTypeException.class)
     public void testWrongStyle2() {
-        this.parser.parse(SampleBeanClassic.class, BeanStyle.MODERN, Collections.emptyList());
+        this.parser.parse(SampleBeanClassic.class, BeanStyle.FLUENT, Collections.emptyList());
     }
 }

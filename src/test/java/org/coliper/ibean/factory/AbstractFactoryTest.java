@@ -26,13 +26,13 @@ public abstract class AbstractFactoryTest {
 
     protected IBeanFactory factory;
     protected IBeanFactory factoryClassic;
-    protected IBeanFactory factoryModern;
+    protected IBeanFactory factoryFluent;
 
     @Before
     public void setup() {
         this.factory = createBeanFactory(BeanStyle.CLASSIC);
         this.factoryClassic = this.factory;
-        this.factoryModern = createBeanFactory(BeanStyle.MODERN);
+        this.factoryFluent = createBeanFactory(BeanStyle.FLUENT);
     }
 
     protected abstract IBeanFactory createBeanFactory(final BeanStyle beanStyle);

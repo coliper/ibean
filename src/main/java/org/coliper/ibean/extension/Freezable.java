@@ -14,7 +14,7 @@
 
 package org.coliper.ibean.extension;
 
-import org.coliper.ibean.beanstyle.ModernBeanStyle;
+import org.coliper.ibean.beanstyle.FluentBeanStyle;
 
 /**
  * Extension interface that makes a bean immutable ("frozen"): after
@@ -36,7 +36,7 @@ import org.coliper.ibean.beanstyle.ModernBeanStyle;
  *
  * The type parameter {@code T} should be the bean type. It is the return type
  * of {@link #freeze()}, which allows to chain it with setters of the
- * {@link ModernBeanStyle}, for example {@code bean.name("John").freeze()}.
+ * {@link FluentBeanStyle}, for example {@code bean.name("John").freeze()}.
  * <p>
  * Freezing affects only the bean itself, not the objects it references, like
  * nested beans or collections. Clones of a frozen bean (see
@@ -53,7 +53,7 @@ public interface Freezable<T> {
      * {@link BeanFrozenException}. Calling it on a frozen bean has no effect.
      *
      * @return this bean, for chaining with setter calls in
-     *         {@link ModernBeanStyle}
+     *         {@link FluentBeanStyle}
      */
     T freeze();
 

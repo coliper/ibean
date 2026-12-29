@@ -76,50 +76,85 @@ javadoc {
     title = PROJECTNAME + ' API ' + version 
     options.source = "17"
     options.addBooleanOption('Xdoclint:none', true)
-    options.stylesheetFile file('doc-src/javadoc-stylesheet.css', PathValidation.FILE)
     options.links "https://javadoc.io/doc/org.apache.commons/commons-lang3/3.18.0/",
                   "https://docs.oracle.com/en/java/javase/17/docs/api/",
                   "https://www.javadoc.io/doc/com.fasterxml.jackson.core/jackson-core/2.18.11/",
-                  "https://www.javadoc.io/doc/com.fasterxml.jackson.core/jackson-databind/2.18.11/",
-                  "https://www.javadoc.io/doc/com.google.code.gson/gson/2.10.1/"
-//    options.linksOffline("https://static.javadoc.io/com.google.code.gson/gson/2.8.5/", 
-//                         "./doc-src/gson-2.4-javadoc")
+                  "https://www.javadoc.io/doc/com.fasterxml.jackson.core/jackson-databind/2.18.11/"
+    // The API docs of Gson and Jackson 3 are organized in modules. As IBean is not a
+    // named module, javadoc would ignore them. Therefore they are linked offline with the
+    // module directory in the URL and an element-list without the "module:" line.
+    options.linksOffline("https://www.javadoc.io/doc/com.google.code.gson/gson/2.10.1/com.google.gson/",
+                         "doc-src/javadoc-element-lists/gson")
+    options.linksOffline("https://www.javadoc.io/doc/tools.jackson.core/jackson-core/3.3.1/tools.jackson.core/",
+                         "doc-src/javadoc-element-lists/jackson3-core")
+    options.linksOffline("https://www.javadoc.io/doc/tools.jackson.core/jackson-databind/3.3.1/tools.jackson.databind/",
+                         "doc-src/javadoc-element-lists/jackson3-databind")
 }
 
 // Placeholders in doc-src/*.md: $version$, $javadoc.url$, $source.url$, $userguide.url$
+//
+// The documentation tasks declare only their target file as output. A Copy task into a
+// directory would claim the whole directory (for example docs/ including docs/api) and
+// conflict with the outputs of other tasks.
 
-task createPagesIntro(type: Copy) {
-    from 'doc-src/intro.templ.md'
-    into 'docs'
-    filter {l -> l.replace('$version$', version)
-                 .replace('$javadoc.url$', 'api')
-                 .replace('$source.url$', 'https://github.com/coliper/ibean/blob/master')
-                 .replace('$userguide.url$', 'userguide.md')}
-    rename '.*', 'index.md'
+def registerDocTemplateTask(String taskName, String templatePath, File targetFile,
+        Map<String, String> replacements, String taskDescription) {
+    tasks.register(taskName) {
+        group = 'documentation'
+        description = taskDescription
+        def template = file(templatePath)
+        inputs.file template
+        inputs.property 'replacements', replacements
+        outputs.file targetFile
+        doLast {
+            def text = template.getText('UTF-8')
+            replacements.each { placeholder, value -> text = text.replace(placeholder, value) }
+            targetFile.setText(text, 'UTF-8')
+        }
+    }
 }
 
-task createPagesUserGuide(type: Copy) {
-    from 'doc-src/userguide.md'
-    into 'docs'
-    filter {l -> l.replace('$version$', version)
-                 .replace('$javadoc.url$', 'api')
-                 .replace('$source.url$', 'https://github.com/coliper/ibean/blob/master')}
+def docVersion = version.toString()
+def pagesReplacements = [
+        '$version$'      : docVersion,
+        '$javadoc.url$'  : 'api',
+        '$source.url$'   : 'https://github.com/coliper/ibean/blob/master',
+        '$userguide.url$': 'userguide.md']
+
+registerDocTemplateTask('createPagesIntro', 'doc-src/intro.templ.md', file('docs/index.md'),
+        pagesReplacements, 'Creates docs/index.md (GitHub Pages) from doc-src/intro.templ.md.')
+
+registerDocTemplateTask('createPagesUserGuide', 'doc-src/userguide.md', file('docs/userguide.md'),
+        pagesReplacements, 'Creates docs/userguide.md (GitHub Pages) from doc-src/userguide.md.')
+
+registerDocTemplateTask('createRootReadme', 'doc-src/intro.templ.md',
+        layout.buildDirectory.file('README.md').get().asFile,
+        ['$version$'      : docVersion,
+         '$javadoc.url$'  : "https://static.javadoc.io/org.coliper/ibean/${docVersion}".toString(),
+         '$source.url$'   : "https://github.com/coliper/ibean/blob/v${docVersion}".toString(),
+         '$userguide.url$': 'https://coliper.github.io/ibean/userguide.html'],
+        'Creates build/README.md from doc-src/intro.templ.md, to be copied to the project root.')
+
+tasks.register('createUserManuals') {
+    group = 'documentation'
+    description = 'Creates docs/index.md, docs/userguide.md and build/README.md.'
+    dependsOn 'createPagesIntro', 'createPagesUserGuide', 'createRootReadme'
 }
 
-task createRootReadme(type: Copy) {
-    from 'doc-src/intro.templ.md'
-    into buildDir
-    filter {l -> l.replace('$version$', version)
-                 .replace('$javadoc.url$', "https://static.javadoc.io/org.coliper/ibean/${version}")
-                 .replace('$source.url$', "https://github.com/coliper/ibean/blob/v${version}")
-                 .replace('$userguide.url$', 'https://coliper.github.io/ibean/userguide.html')}
-    rename '.*', 'README.md'
+// Replaces docs/api with the generated javadoc: files that are no longer generated are
+// deleted.
+tasks.register('copyJavadocToDocs', Sync) {
+    group = 'documentation'
+    description = 'Replaces docs/api with the javadoc generated by task javadoc.'
+    from javadoc
+    into 'docs/api'
 }
 
-task createUserManuals {
-    dependsOn 'createPagesIntro'
-    dependsOn 'createPagesUserGuide'
-    dependsOn 'createRootReadme'
+tasks.register('createFullDoc') {
+    group = 'documentation'
+    description = 'Creates all documentation: user manuals (createUserManuals) and javadoc, ' +
+            'which replaces docs/api.'
+    dependsOn 'createUserManuals', 'copyJavadocToDocs'
 }
 
 //////////////////////////////////////////////////////////////////////////////////////////

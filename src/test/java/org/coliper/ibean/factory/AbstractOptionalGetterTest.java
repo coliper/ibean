@@ -27,14 +27,14 @@ import org.junit.Test;
  */
 public abstract class AbstractOptionalGetterTest extends AbstractFactoryTest {
 
-    public static interface ModernBean {
+    public static interface FluentBean {
         Optional<String> name();
 
-        ModernBean name(String n);
+        FluentBean name(String n);
 
         Integer count(); // plain getter in the same bean
 
-        ModernBean count(Integer c);
+        FluentBean count(Integer c);
     }
 
     public static interface ClassicOptionalBean {
@@ -48,8 +48,8 @@ public abstract class AbstractOptionalGetterTest extends AbstractFactoryTest {
     }
 
     @Test
-    public void testModernStyleOptionalGetter() {
-        ModernBean bean = this.factoryModern.create(ModernBean.class);
+    public void testFluentStyleOptionalGetter() {
+        FluentBean bean = this.factoryFluent.create(FluentBean.class);
         assertThat(bean.name()).isEmpty();
         assertThat(bean.count()).isNull();
 

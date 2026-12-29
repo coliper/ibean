@@ -18,7 +18,7 @@ import org.coliper.ibean.BeanStyle;
 import org.coliper.ibean.IBeanFieldMetaInfo;
 import org.coliper.ibean.beanstyle.ClassicBeanStyle;
 import org.coliper.ibean.beanstyle.ClassicBeanStyleWithOptionalSupport;
-import org.coliper.ibean.beanstyle.ModernBeanStyle;
+import org.coliper.ibean.beanstyle.FluentBeanStyle;
 
 import com.palantir.javapoet.CodeBlock;
 
@@ -81,10 +81,10 @@ public interface BeanStyleSpecificCodeGenerator {
             };
 
     /**
-     * Generator for {@link ModernBeanStyle}: setters return the bean, getters
+     * Generator for {@link FluentBeanStyle}: setters return the bean, getters
      * returning {@code Optional} wrap the field value.
      */
-    BeanStyleSpecificCodeGenerator MODERN = new BeanStyleSpecificCodeGenerator() {
+    BeanStyleSpecificCodeGenerator FLUENT = new BeanStyleSpecificCodeGenerator() {
 
         @Override
         public CodeBlock createSetterEndBlock(IBeanFieldMetaInfo fieldMeta) {

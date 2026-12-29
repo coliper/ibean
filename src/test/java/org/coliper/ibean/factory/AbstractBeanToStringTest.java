@@ -14,8 +14,8 @@ import org.coliper.ibean.PrimitivesBeanClassic;
 import org.coliper.ibean.PrimitivesBeanClassicImpl;
 import org.coliper.ibean.SampleBeanClassic;
 import org.coliper.ibean.SampleBeanClassicImpl;
-import org.coliper.ibean.SampleBeanModern;
-import org.coliper.ibean.SampleBeanModernImpl;
+import org.coliper.ibean.SampleBeanFluent;
+import org.coliper.ibean.SampleBeanFluentImpl;
 import org.coliper.ibean.proxy.ProxyIBeanFactory;
 import org.junit.Test;
 
@@ -58,12 +58,12 @@ public abstract class AbstractBeanToStringTest extends AbstractFactoryTest {
     }
 
     @Test
-    public void testSampleBeanModern() throws Exception {
-        SampleBeanModern regularBean = new SampleBeanModernImpl().fillWithTestValues();
+    public void testSampleBeanFluent() throws Exception {
+        SampleBeanFluent regularBean = new SampleBeanFluentImpl().fillWithTestValues();
 
-        SampleBeanModern bean = this.factoryModern.create(SampleBeanModern.class);
+        SampleBeanFluent bean = this.factoryFluent.create(SampleBeanFluent.class);
         //@formatter:off
-        String expected = "SampleBeanModern["
+        String expected = "SampleBeanFluent["
                 + "booleanPrimitive=false,"
                 + "date=<null>,"
                 + "intObject=<null>,"
@@ -74,11 +74,11 @@ public abstract class AbstractBeanToStringTest extends AbstractFactoryTest {
 
         regularBean.copyTo(bean);
         //@formatter:off
-        expected = "SampleBeanModern\\["
+        expected = "SampleBeanFluent\\["
                 + "booleanPrimitive=true,"
                 + "date=Thu Jan 01 01:00:00 CET 1970,"
                 + "intObject=2147483647,"
-                + "self=org.coliper.ibean.SampleBeanModernImpl@[0-9a-z]+,"
+                + "self=org.coliper.ibean.SampleBeanFluentImpl@[0-9a-z]+,"
                 + "string=dummy 2134452\\]";
         //@formatter:on
         final String string = bean.toString();

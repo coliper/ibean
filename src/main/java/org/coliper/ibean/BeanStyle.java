@@ -20,7 +20,7 @@ import java.lang.reflect.Method;
 
 import org.coliper.ibean.beanstyle.ClassicBeanStyle;
 import org.coliper.ibean.beanstyle.ClassicBeanStyleWithOptionalSupport;
-import org.coliper.ibean.beanstyle.ModernBeanStyle;
+import org.coliper.ibean.beanstyle.FluentBeanStyle;
 import org.coliper.ibean.proxy.BeanStyleHandler;
 
 /**
@@ -33,9 +33,9 @@ import org.coliper.ibean.proxy.BeanStyleHandler;
  * it defines the getter {@code T getXyz()} and the setter
  * {@code void setXyz(T t)}. This is the default style of <em>IBean</em>,
  * available as {@link #CLASSIC}. The other built-in styles are
- * {@link #CLASSIC_WITH_OPTIONAL} and {@link #MODERN}. A factory uses exactly
+ * {@link #CLASSIC_WITH_OPTIONAL} and {@link #FLUENT}. A factory uses exactly
  * one bean style, which is set when building the factory, for example with
- * {@link org.coliper.ibean.codegen.CodegenIBeanFactory.Builder#withBeanStyleModern()}.
+ * {@link org.coliper.ibean.codegen.CodegenIBeanFactory.Builder#withBeanStyleFluent()}.
  *
  * <h2>Custom bean styles</h2>
  *
@@ -56,7 +56,7 @@ import org.coliper.ibean.proxy.BeanStyleHandler;
  * also checks that both methods fit together.</li>
  * </ol>
  * A bean style can also change the runtime behavior of getters and setters.
- * {@link ModernBeanStyle} for example returns the bean from setters, and
+ * {@link FluentBeanStyle} for example returns the bean from setters, and
  * getters returning {@code Optional} wrap the property value. Such behavior is
  * implemented separately for each factory:
  * <ul>
@@ -87,9 +87,9 @@ public abstract class BeanStyle {
      * setters returning the bean for chaining, and with {@code Optional}
      * support in getters.
      *
-     * @see ModernBeanStyle
+     * @see FluentBeanStyle
      */
-    public static final BeanStyle MODERN = ModernBeanStyle.INSTANCE;
+    public static final BeanStyle FLUENT = FluentBeanStyle.INSTANCE;
 
     /**
      * Predefined bean style mostly following the commonly known Java beans

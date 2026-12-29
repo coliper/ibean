@@ -29,7 +29,7 @@ You are working on **Coliper IBean**, a Java library that enables interface-base
 4. **Factory classes**: Use `Factory` suffix (e.g., `IBeanFactory`, `ProxyIBeanFactory`)
 5. **Bean methods**: 
    - Classic style: `getPropertyName()`, `setPropertyName()`
-   - Modern style: `propertyName()`, `propertyName(value)` with chaining
+   - Fluent style: `propertyName()`, `propertyName(value)` with chaining
 
 ### Package Organization
 
@@ -84,7 +84,7 @@ public class YourExtensionHandler implements ExtensionHandler {
 When working with factory code:
 ```java
 IBeanFactory factory = ProxyIBeanFactory.builder()
-    .withBeanStyle(new ModernBeanStyle())
+    .withBeanStyle(new FluentBeanStyle())
     .withExtensionHandler(YourExtension.class, new YourExtensionHandler())
     .build();
 ```

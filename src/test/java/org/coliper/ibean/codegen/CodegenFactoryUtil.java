@@ -43,8 +43,8 @@ public abstract class CodegenFactoryUtil {
             builder.withBeanStyleClassic();
         } else if (style == BeanStyle.CLASSIC_WITH_OPTIONAL) {
             builder.withBeanStyleClassicWithOptional();
-        } else if (style == BeanStyle.MODERN) {
-            builder.withBeanStyleModern();
+        } else if (style == BeanStyle.FLUENT) {
+            builder.withBeanStyleFluent();
         } else {
             throw new RuntimeException("unexpected bean style " + style);
         }

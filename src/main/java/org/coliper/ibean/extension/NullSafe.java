@@ -17,7 +17,7 @@ package org.coliper.ibean.extension;
 import java.util.Optional;
 
 import org.coliper.ibean.beanstyle.ClassicBeanStyleWithOptionalSupport;
-import org.coliper.ibean.beanstyle.ModernBeanStyle;
+import org.coliper.ibean.beanstyle.FluentBeanStyle;
 
 /**
  * Marker extension interface that makes getters throw a
@@ -41,7 +41,7 @@ import org.coliper.ibean.beanstyle.ModernBeanStyle;
  * prevent them. The check also applies to getters returning {@link Optional},
  * which throw instead of returning an empty {@code Optional}. For fields that
  * may legitimately be empty a bean style with {@code Optional} support
- * ({@link ClassicBeanStyleWithOptionalSupport} or {@link ModernBeanStyle})
+ * ({@link ClassicBeanStyleWithOptionalSupport} or {@link FluentBeanStyle})
  * together with {@link Completable} is usually the better choice.
  *
  * @author alex@coliper.org

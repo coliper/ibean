@@ -66,11 +66,10 @@ Add these repository secrets under *Settings* > *Secrets and variables* > *Actio
 1. Set the release version in `build.gradle` (`version = '0.9.0'`, no `-SNAPSHOT`).
 2. Build and test: `./gradlew clean build`
 3. Update the documentation:
-   * `./gradlew createUserManuals` updates `docs/index.md` and `docs/userguide.md` and creates
-     `build/README.md`.
+   * `./gradlew createFullDoc` updates `docs/index.md` and `docs/userguide.md`, replaces the
+     Javadoc in `docs/api` and creates `build/README.md` (`./gradlew createUserManuals` does the
+     same without the Javadoc).
    * Copy `build/README.md` to the project root.
-   * Update the Javadoc in `docs/api` if wanted (`./gradlew javadoc`, then copy
-     `build/docs/javadoc`).
 4. Commit, then tag and push the tag:
 
    ```sh
