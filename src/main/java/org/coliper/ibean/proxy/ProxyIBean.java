@@ -24,6 +24,7 @@ import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
@@ -32,7 +33,10 @@ import org.apache.commons.lang3.ClassUtils;
 import org.apache.commons.lang3.SystemUtils;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.coliper.ibean.IBeanFieldMetaInfo;
-import org.coliper.ibean.util.RecursionCycleDetector;
+import org.coliper.ibean.extension.custom.IBeanContext;
+import org.coliper.ibean.extension.custom.IBeanFieldAccess;
+import org.coliper.ibean.util.CycleGuard;
+import org.coliper.ibean.util.ExtensionHandlerState;
 import org.coliper.ibean.util.ReflectionUtil;
 
 /**
@@ -58,23 +62,22 @@ class ProxyIBean<T> implements InvocationHandler, IBeanFieldAccess {
     private static final String METHOD_NAME_HASH_CODE = "hashCode";
     private static final String METHOD_NAME_EQUALS = "equals";
 
-    // As field values may contain other IBeans Object-type methods hashCode()
-    // and equals() may
-    // run into endless recursion. To prevent this RecursionCycleDetectors are
-    // used here.
-    private static final RecursionCycleDetector<Object> RECURSION_DETECTOR_HASHCODE =
-            new RecursionCycleDetector<Object>(Integer.valueOf(1));
-    private static final RecursionCycleDetector<Object> RECURSION_DETECTOR_EQUALS =
-            new RecursionCycleDetector<Object>(Boolean.FALSE);
+    // As field values may contain other IBeans, the Object methods hashCode()
+    // and equals() may run into endless recursion. To prevent this they are
+    // protected by CycleGuard.
 
     private final IBeanContext<T> context;
+    private final BeanStyleHandler beanStyleHandler;
     private final ExtensionHandlerDispatcher extendedInterfaceHandler;
     private final Object[] beanValues;
 
-    ProxyIBean(IBeanContext<T> context, ExtensionHandlerDispatcher handler) {
+    ProxyIBean(IBeanContext<T> context, BeanStyleHandler beanStyleHandler,
+            ExtensionHandlerDispatcher handler) {
         requireNonNull(context, "context");
+        requireNonNull(beanStyleHandler, "beanStyleHandler");
         requireNonNull(handler, "handler");
         this.context = context;
+        this.beanStyleHandler = beanStyleHandler;
         this.extendedInterfaceHandler = handler;
         this.beanValues = initBeanValues(context);
     }
@@ -177,6 +180,7 @@ class ProxyIBean<T> implements InvocationHandler, IBeanFieldAccess {
         for (int index = 0; index < fieldMetas.size(); index++) {
             builder.append(fieldMetas.get(index).fieldName(), this.beanValues[index]);
         }
+        ExtensionHandlerState.appendToString(builder, this.extendedInterfaceHandler.handlers());
         return builder.build();
     }
 
@@ -213,21 +217,40 @@ class ProxyIBean<T> implements InvocationHandler, IBeanFieldAccess {
             return this.invokeBeanTypeDefaultMethod(proxy,
                     this.context.metaInfo().customHashCodeMethod().get());
         }
-        return RECURSION_DETECTOR_HASHCODE.executeWithCycleDetection(proxy,
-                () -> this.handleHashCodeMethodWithCycleProtection(proxy, method));
+        if (!CycleGuard.enter(proxy, CycleGuard.HASH_CODE)) {
+            return Integer.valueOf(CycleGuard.HASH_CODE_IF_CYCLE);
+        }
+        try {
+            return this.handleHashCodeMethodWithCycleProtection(proxy, method);
+        } finally {
+            CycleGuard.exit();
+        }
     }
 
     private Object handleHashCodeMethodWithCycleProtection(Object proxy, Method method) {
-        return Integer.valueOf(Arrays.hashCode(this.beanValues));
+        return Integer.valueOf(ExtensionHandlerState.hashCode(Arrays.hashCode(this.beanValues),
+                this.extendedInterfaceHandler.handlers()));
     }
 
     private Object handleEqualsMethod(Object proxy, Method method, Object other) throws Throwable {
         if (this.context.metaInfo().customEqualsMethod().isPresent()) {
-            return this.invokeBeanTypeDefaultMethod(proxy,
-                    this.context.metaInfo().customEqualsMethod().get(), other);
+            final Method customEquals = this.context.metaInfo().customEqualsMethod().get();
+            // The parameter of _equals may be of any type, for example Object or
+            // the bean type. Arguments not of that type (including null) cannot
+            // be equal and are not passed on.
+            if (!customEquals.getParameterTypes()[0].isInstance(other)) {
+                return Boolean.FALSE;
+            }
+            return this.invokeBeanTypeDefaultMethod(proxy, customEquals, other);
         }
-        return RECURSION_DETECTOR_EQUALS.executeWithCycleDetection(proxy,
-                () -> this.handleEqualsMethodWithCycleProtection(proxy, method, other));
+        if (!CycleGuard.enter(proxy, CycleGuard.EQUALS)) {
+            return Boolean.valueOf(CycleGuard.EQUALS_IF_CYCLE);
+        }
+        try {
+            return this.handleEqualsMethodWithCycleProtection(proxy, method, other);
+        } finally {
+            CycleGuard.exit();
+        }
     }
 
     private Object handleEqualsMethodWithCycleProtection(Object proxy, Method method,
@@ -249,7 +272,15 @@ class ProxyIBean<T> implements InvocationHandler, IBeanFieldAccess {
                 return Boolean.FALSE;
             }
         }
-        return Boolean.TRUE;
+        // the same proxy class implies the same bean type and therefore the
+        // same extension handler types
+        final InvocationHandler otherHandler = Proxy.getInvocationHandler(other);
+        if (!(otherHandler instanceof ProxyIBean)) {
+            return Boolean.FALSE;
+        }
+        return Boolean.valueOf(ExtensionHandlerState.valuesForEqualsAreEqual(
+                this.extendedInterfaceHandler.handlers(),
+                ((ProxyIBean<?>) otherHandler).extendedInterfaceHandler.handlers()));
     }
 
     private Object invokeBeanTypeDefaultMethod(Object bean, Method method) throws Throwable {
@@ -292,9 +323,9 @@ class ProxyIBean<T> implements InvocationHandler, IBeanFieldAccess {
     private Object handleGetter(Object proxy, IBeanFieldMetaInfo fieldMeta) {
         Object originalValue = this.getFieldValue(fieldMeta);
         Object modifiedValue = this.extendedInterfaceHandler.interceptGetterCall(this.context,
-                fieldMeta, originalValue, proxy);
+                fieldMeta, this, originalValue, proxy);
         if (this.isFieldTypeDifferentToGetterReturnType(fieldMeta)) {
-            modifiedValue = this.context.beanStyleHandler().convertReturnValueOfGetterCall(
+            modifiedValue = this.beanStyleHandler.convertReturnValueOfGetterCall(
                     fieldMeta.getterMethod().getReturnType(), modifiedValue);
         }
         return modifiedValue;
@@ -309,7 +340,7 @@ class ProxyIBean<T> implements InvocationHandler, IBeanFieldAccess {
                 .interceptSetterCall(this.context, fieldMeta, newValue, proxy);
         this.setFieldValue(fieldMeta, modifiedValueByHandler);
         if (fieldMeta.setterMethod().getReturnType() != void.class) {
-            return this.context.beanStyleHandler().createReturnValueForSetterCall(proxy,
+            return this.beanStyleHandler.createReturnValueForSetterCall(proxy,
                     fieldMeta.setterMethod(), newValue);
         }
         return null; // for void return type
@@ -317,7 +348,7 @@ class ProxyIBean<T> implements InvocationHandler, IBeanFieldAccess {
 
     /*
      * @see
-     * org.coliper.ibean.proxy.IBeanFieldAccess#setFieldValue(java.lang.String,
+     * org.coliper.ibean.extension.custom.IBeanFieldAccess#setFieldValue(java.lang.String,
      * java.lang.Object)
      */
     @Override
@@ -331,7 +362,7 @@ class ProxyIBean<T> implements InvocationHandler, IBeanFieldAccess {
 
     /*
      * @see
-     * org.coliper.ibean.proxy.IBeanFieldAccess#getFieldValue(java.lang.String)
+     * org.coliper.ibean.extension.custom.IBeanFieldAccess#getFieldValue(java.lang.String)
      */
     @Override
     public Object getFieldValue(String fieldName) {
@@ -344,7 +375,7 @@ class ProxyIBean<T> implements InvocationHandler, IBeanFieldAccess {
 
     /*
      * @see
-     * org.coliper.ibean.proxy.IBeanFieldAccess#setFieldValue(org.coliper.ibean.
+     * org.coliper.ibean.extension.custom.IBeanFieldAccess#setFieldValue(org.coliper.ibean.
      * IBeanFieldMetaInfo, java.lang.Object)
      */
     @Override
@@ -358,7 +389,7 @@ class ProxyIBean<T> implements InvocationHandler, IBeanFieldAccess {
 
     /*
      * @see
-     * org.coliper.ibean.proxy.IBeanFieldAccess#getFieldValue(org.coliper.ibean.
+     * org.coliper.ibean.extension.custom.IBeanFieldAccess#getFieldValue(org.coliper.ibean.
      * IBeanFieldMetaInfo)
      */
     @Override

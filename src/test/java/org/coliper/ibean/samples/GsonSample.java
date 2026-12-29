@@ -19,7 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import org.coliper.ibean.IBeanFactory;
 import org.coliper.ibean.extension.GsonSerializerDeserializerForIBeans;
 import org.coliper.ibean.extension.GsonSupport;
-import org.coliper.ibean.proxy.ProxyIBeanFactory;
+import org.coliper.ibean.codegen.CodegenIBeanFactory;
 import org.junit.Test;
 
 import com.google.gson.Gson;
@@ -40,7 +40,7 @@ public class GsonSample {
     @Test
     public void testJsonReadWrite() {
         final IBeanFactory beanFactory =
-                ProxyIBeanFactory.builder().withDefaultInterfaceSupport().build();
+                CodegenIBeanFactory.builder().withDefaultInterfaceSupport().build();
         final GsonSerializerDeserializerForIBeans typeAdapter =
                 new GsonSerializerDeserializerForIBeans(beanFactory);
         final Gson gson = new GsonBuilder()

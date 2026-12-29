@@ -23,30 +23,35 @@ import org.coliper.ibean.BeanStyle;
 import org.coliper.ibean.InvalidIBeanTypeException;
 
 /**
- * A {@link org.coliper.ibean.BeanStyle} implementation that reflects beans of
- * traditional Java bean style as defined in the <a href=
- * "http://www.oracle.com/technetwork/java/javase/documentation/spec-136004.html">
- * Java Bean Specification</a>.
+ * The default bean style, following the <a href=
+ * "https://www.oracle.com/java/technologies/javase/javabeans-spec.html">
+ * JavaBeans specification</a>. Available as {@link BeanStyle#CLASSIC}.
  * <p>
- * For each property for a bean you basically have
+ * For each property there is
  * <ul>
- * <li>a no-argument getter method starting with "get" and returning the
- * property type</li>
- * <li>a setter method starting with "set", returning void and having one
- * parameter with type of the property</li>
+ * <li>a getter without parameters, returning the property type and named
+ * "get" plus the capitalized property name. Getters of primitive
+ * {@code boolean} properties may start with "is" instead.</li>
+ * <li>a setter with one parameter of the property type, returning
+ * {@code void} and named "set" plus the capitalized property name.</li>
  * </ul>
- * After the "set" respectively "get" prefix both methods would have the
- * capitalized property name in their name.<br>
- * For example a property with name "zipCode" and type String would have
- * following setter and getter: <code>
- * void setZipCode(String c);
- * String getZipCode();
+ * For example:
+ *
+ * <pre>
+ * <code>
+ * public interface Address {
+ *     String getZipCode();
+ *     void setZipCode(String zipCode);
+ *
+ *     boolean isVerified();
+ *     void setVerified(boolean verified);
+ * }
  * </code>
- * 
- * <p>
- * This bean style also exists with <code>Optional</code> support in
+ * </pre>
+ *
+ * A variant that also allows getters returning {@code Optional} is
  * {@link ClassicBeanStyleWithOptionalSupport}.
- * 
+ *
  * @author alex@coliper.org
  */
 public class ClassicBeanStyle extends BeanStyle {
@@ -54,10 +59,14 @@ public class ClassicBeanStyle extends BeanStyle {
     private static final String SETTER_PREFIX = "set";
     private static final String GETTER_BOOL_PREFIX = "is";
 
+    /**
+     * The instance of this bean style, also available as
+     * {@link BeanStyle#CLASSIC}.
+     */
     public static final ClassicBeanStyle INSTANCE = new ClassicBeanStyle();
 
     /**
-     * 
+     * Only for subclasses, use {@link #INSTANCE} otherwise.
      */
     protected ClassicBeanStyle() {
     }
@@ -65,10 +74,11 @@ public class ClassicBeanStyle extends BeanStyle {
     /**
      * Checks if the given method
      * <ul>
-     * <li>does not return void</li>
-     * <li>has no arguments</li>
-     * <li>and has a name that has at least four characters and starts with
-     * "get" or "is" for boolean properties</li>
+     * <li>does not return void,</li>
+     * <li>has no parameters</li>
+     * <li>and has a name that starts with "get" followed by at least one
+     * character, or with "is" followed by at least one character if it returns
+     * {@code boolean}.</li>
      * </ul>
      * 
      * @see org.coliper.ibean.BeanStyle#isGetterMethod(java.lang.reflect.Method)
@@ -94,10 +104,10 @@ public class ClassicBeanStyle extends BeanStyle {
     /**
      * Checks if the given method
      * <ul>
-     * <li>returns void</li>
-     * <li>has exactly one arguments</li>
-     * <li>and has a name that has at least four characters and starts with
-     * "set"</li>
+     * <li>returns void,</li>
+     * <li>has exactly one parameter</li>
+     * <li>and has a name that starts with "set" followed by at least one
+     * character.</li>
      * </ul>
      * 
      * @see org.coliper.ibean.BeanStyle#isSetterMethod(java.lang.reflect.Method)
@@ -112,16 +122,33 @@ public class ClassicBeanStyle extends BeanStyle {
         return method.getName().startsWith(prefix) && prefix.length() < method.getName().length();
     }
 
+    /**
+     * Checks the signature of a potential getter, regardless of its name.
+     *
+     * @param method
+     *            the method to check
+     * @return {@code true} if the method has no parameters and does not return
+     *         {@code void}
+     */
     protected boolean hasGetterMethodSignature(Method method) {
         return isNoParameterInMethod(method) && method.getReturnType() != void.class;
     }
 
+    /**
+     * Checks the signature of a potential setter, regardless of its name.
+     *
+     * @param method
+     *            the method to check
+     * @return {@code true} if the method has exactly one parameter and returns
+     *         {@code void}
+     */
     protected boolean hasSetterMethodSignature(Method method) {
         return isOneParameterInMethod(method) && method.getReturnType() == void.class;
     }
 
     /**
-     * Cuts off "get" and decapitalizes the first character of the remaining.
+     * Cuts off "get" respectively "is" and converts the first character of
+     * the remainder to lower case, for example "getZipCode" to "zipCode".
      * 
      * @see org.coliper.ibean.BeanStyle#convertGetterNameToFieldName(java.lang.String)
      */
@@ -138,7 +165,8 @@ public class ClassicBeanStyle extends BeanStyle {
     }
 
     /**
-     * Cuts off "set" and decapitalizes the first character of the remaining.
+     * Cuts off "set" and converts the first character of the remainder to
+     * lower case, for example "setZipCode" to "zipCode".
      * 
      * @see org.coliper.ibean.BeanStyle#convertSetterNameToFieldName(java.lang.String)
      */
@@ -150,6 +178,13 @@ public class ClassicBeanStyle extends BeanStyle {
         return this.cutOffPrefixAndDecapitalize(setterName, SETTER_PREFIX);
     }
 
+    /**
+     * Returns the parameter type of the setter, which must be identical to the
+     * return type of the getter.
+     *
+     * @see org.coliper.ibean.BeanStyle#determineFieldTypeFromGetterAndSetter(Class,
+     *      Method, Method)
+     */
     @Override
     public Class<?> determineFieldTypeFromGetterAndSetter(Class<?> beanType, Method getterMethod,
             Method setterMethod) throws InvalidIBeanTypeException {

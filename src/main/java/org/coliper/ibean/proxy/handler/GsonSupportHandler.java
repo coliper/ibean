@@ -24,10 +24,11 @@ import org.apache.commons.lang3.ClassUtils;
 import org.coliper.ibean.IBeanFactory;
 import org.coliper.ibean.IBeanFieldMetaInfo;
 import org.coliper.ibean.extension.GsonSupport;
-import org.coliper.ibean.proxy.ExtensionHandler;
-import org.coliper.ibean.proxy.ExtensionSupport;
-import org.coliper.ibean.proxy.IBeanContext;
-import org.coliper.ibean.proxy.IBeanFieldAccess;
+import org.coliper.ibean.extension.custom.ExtensionHandler;
+import org.coliper.ibean.extension.custom.ExtensionSupport;
+import org.coliper.ibean.extension.custom.IBeanContext;
+import org.coliper.ibean.extension.custom.IBeanFieldAccess;
+import org.coliper.ibean.extension.custom.StatelessExtensionHandler;
 import org.coliper.ibean.proxy.ProxyIBeanFactory;
 import org.coliper.ibean.util.ReflectionUtil;
 
@@ -51,29 +52,25 @@ public class GsonSupportHandler extends StatelessExtensionHandler {
      * configuring extension handlers in {@link IBeanFactory}s, for example in
      * {@link ProxyIBeanFactory.Builder#withInterfaceSupport(ExtensionSupport)}.
      */
-    public static final ExtensionSupport SUPPORT =
-            new ExtensionSupport(GsonSupport.class, GsonSupportHandler.class, false/* stateful */);
+    public static final ExtensionSupport SUPPORT = new ExtensionSupport(GsonSupport.class,
+            GsonSupportHandler.class);
 
-    private static final Method JSON_READ_METHOD =
-            ReflectionUtil.lookupInterfaceMethod(GsonSupport.class, (GsonSupport s) -> {
-                s.readFromJsonObject(null, null);
-            });
-    private static final Method JSON_WRITE_METHOD =
-            ReflectionUtil.lookupInterfaceMethod(GsonSupport.class, (GsonSupport s) -> {
-                s.writeToJsonObject(null, null);
-            });
+    private final static Method JSON_READ_METHOD = ReflectionUtil
+            .lookupInterfaceMethod(GsonSupport.class, s -> s.readFromJsonObject(null, null));
+    private final static Method JSON_WRITE_METHOD = ReflectionUtil
+            .lookupInterfaceMethod(GsonSupport.class, s -> s.writeToJsonObject(null, null));
 
     /*
      * (non-Javadoc)
      * 
-     * @see org.coliper.ibean.proxy.handler.StatelessExtensionHandler#
-     * handleExtendedInterfaceCall(org.coliper.ibean.proxy.IBeanContext,
-     * org.coliper.ibean.proxy.IBeanFieldAccess, java.lang.Object,
+     * @see org.coliper.ibean.extension.custom.StatelessExtensionHandler#
+     * handleExtendedInterfaceCall(org.coliper.ibean.extension.custom.IBeanContext,
+     * org.coliper.ibean.extension.custom.IBeanFieldAccess, java.lang.Object,
      * java.lang.reflect.Method, java.lang.Object[])
      */
     @Override
     public Object handleExtendedInterfaceCall(IBeanContext<?> context, IBeanFieldAccess bean,
-            Object proxyInstance, Method method, Object[] params) throws Throwable {
+            Object beanInstance, Method method, Object[] params) throws Throwable {
         if (JSON_WRITE_METHOD.equals(method)) {
             Objects.requireNonNull(params, "params");
             Preconditions.checkArgument(params.length == 2);
@@ -126,7 +123,12 @@ public class GsonSupportHandler extends StatelessExtensionHandler {
             return Byte.valueOf(value.getAsByte());
         }
         if (char.class == prim) {
-            return Character.valueOf(value.getAsCharacter());
+            String str = value.getAsString();
+            if (str.length() != 1) {
+                throw new RuntimeException(
+                        "expected a single character but got: " + str);
+            }
+            return Character.valueOf(str.charAt(0));
         }
         if (int.class == prim) {
             return Integer.valueOf(value.getAsInt());

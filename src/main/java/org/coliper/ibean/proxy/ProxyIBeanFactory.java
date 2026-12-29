@@ -30,70 +30,89 @@ import org.coliper.ibean.IBeanFactory;
 import org.coliper.ibean.IBeanMetaInfoParser;
 import org.coliper.ibean.IBeanTypeMetaInfo;
 import org.coliper.ibean.beanstyle.ClassicBeanStyleWithOptionalSupport;
-import org.coliper.ibean.beanstyle.ModernBeanStyle;
+import org.coliper.ibean.beanstyle.FluentBeanStyle;
 import org.coliper.ibean.extension.Freezable;
 import org.coliper.ibean.extension.NullSafe;
+import org.coliper.ibean.extension.custom.ExtensionSupport;
+import org.coliper.ibean.extension.custom.IBeanContext;
 import org.coliper.ibean.proxy.handler.CloneableHandler;
 import org.coliper.ibean.proxy.handler.CompletableHandler;
 import org.coliper.ibean.proxy.handler.FreezableHandler;
 import org.coliper.ibean.proxy.handler.GsonSupportHandler;
 import org.coliper.ibean.proxy.handler.Jackson2SupportHandler;
+import org.coliper.ibean.proxy.handler.Jackson3SupportHandler;
 import org.coliper.ibean.proxy.handler.LazyInitHandler;
 import org.coliper.ibean.proxy.handler.ModificationAwareHandler;
 import org.coliper.ibean.proxy.handler.NullSafeHandler;
+import org.coliper.ibean.util.OptionalDependencies;
 
 import com.google.common.collect.ImmutableList;
 
 //@formatter:off     
 /**
- * Default implementation of {@link IBeanFactory} based on Java {@link Proxy}
- * technology. This means it creates IBeans as interface proxies. There is a
- * ready-to-use instance of {@link ProxyIBeanFactory} available by default in
- * {@link IBean} but you might want to create individual instances of
- * {@code ProxyIBeanFactory}. This is necessary if you want to
- * <ul>
- * <li>use a different {@link BeanStyle},</li>
- * <li>change the {@link ToStringStyle} or</li>
- * <li>register your own extension interfaces.</li>
- * </ul>
+ * {@link IBeanFactory} that implements beans as Java dynamic proxies (see
+ * {@link Proxy}). Every getter and setter call goes through an invocation
+ * handler, so beans are slower than those of the default factory
+ * {@link org.coliper.ibean.codegen.CodegenIBeanFactory}. On the other hand this
+ * factory needs no runtime compilation. It is used as fallback of the default
+ * factory in {@link IBean} where runtime compilation is not possible, for
+ * example in a GraalVM native image. It supports the same bean styles and
+ * extension interfaces, including custom ones (see
+ * {@link org.coliper.ibean.extension.custom.ExtensionHandler}).
  * <p>
- * To create a {@code ProxyIBeanFactory} use nested {@link Builder} class. To
- * obey a {@code Builder} instance call {@link #builder()}.<br>
- * For example:
- * 
+ * Factories are created with a {@link Builder}:
+ *
  * <pre>
+ * <code>
  * ProxyIBeanFactory factory = ProxyIBeanFactory.builder()
- *         .withBeanStyle(BeanStyle.MODERN_WITH_OPTIONAL)
- *         .withToStringStyle(myToStringStyle)
+ *         .withBeanStyle(BeanStyle.FLUENT)
+ *         .withToStringStyle(ToStringStyle.JSON_STYLE)
  *         .withDefaultInterfaceSupport()
- *         .withInterfaceSupport(extensionSupport1)
- *         .withInterfaceSupport(extensionSupport2)
+ *         .withInterfaceSupport(new ExtensionSupport(Trimmed.class, TrimmedHandler.class))
  *         .build();
+ * </code>
  * </pre>
+ *
+ * A new factory supports no extension interfaces, not even the built-in ones
+ * like {@link NullSafe} or {@link Freezable}, unless they are enabled with
+ * {@link Builder#withDefaultInterfaceSupport()} or
+ * {@link Builder#withInterfaceSupport(ExtensionSupport)}.
  * <p>
- * Please note that a newly built {@code ProxyIBeanFactory} does not contain any
- * extension interface support by default. Even the standard extension interfaces (like
- * {@link NullSafe} or {@link Freezable}) are not supported out of the box, you need to 
- * use {@link Builder#withDefaultInterfaceSupport()} when building the factory.
- * 
- * @see Proxy
+ * Instances of this class are thread safe.
+ *
  * @see Builder
  * @author alex@coliper.org
  */
 //@formatter:on   
 public class ProxyIBeanFactory implements IBeanFactory {
 
-  //@formatter:off     
-    private static List<ExtensionSupport> DEFAULT_INTERFACE_SUPPORTS =
-            ImmutableList.of(ModificationAwareHandler.SUPPORT, 
-                    NullSafeHandler.SUPPORT,
-                    LazyInitHandler.SUPPORT,
-                    FreezableHandler.SUPPORT,
-                    CompletableHandler.SUPPORT,
-                    CloneableHandler.SUPPORT,
-                    GsonSupportHandler.SUPPORT,
-                    Jackson2SupportHandler.SUPPORT);
-  //@formatter:on 
+    private static final List<ExtensionSupport> DEFAULT_INTERFACE_SUPPORTS =
+            createDefaultInterfaceSupports();
+
+    /*
+     * Gson, Jackson 2 and Jackson 3 are optional dependencies. Their handlers are only
+     * touched if the respective library is available, otherwise loading them
+     * would fail with a NoClassDefFoundError.
+     */
+    private static List<ExtensionSupport> createDefaultInterfaceSupports() {
+        final ImmutableList.Builder<ExtensionSupport> list = ImmutableList.builder();
+        list.add(ModificationAwareHandler.SUPPORT);
+        list.add(NullSafeHandler.SUPPORT);
+        list.add(LazyInitHandler.SUPPORT);
+        list.add(FreezableHandler.SUPPORT);
+        list.add(CompletableHandler.SUPPORT);
+        list.add(CloneableHandler.SUPPORT);
+        if (OptionalDependencies.isGsonAvailable()) {
+            list.add(GsonSupportHandler.SUPPORT);
+        }
+        if (OptionalDependencies.isJackson2Available()) {
+            list.add(Jackson2SupportHandler.SUPPORT);
+        }
+        if (OptionalDependencies.isJackson3Available()) {
+            list.add(Jackson3SupportHandler.SUPPORT);
+        }
+        return list.build();
+    }
 
     private final IBeanMetaInfoParser metaInfoParser;
     private final ToStringStyle toStringStyle;
@@ -124,7 +143,8 @@ public class ProxyIBeanFactory implements IBeanFactory {
         IBeanContext<T> context = this.getOrCreateContext(beanType);
         ExtensionHandlerDispatcher handlerDispatcher =
                 this.extendedInterfacesKit.createHandlerFor(context.metaInfo());
-        ProxyIBean<T> handler = new ProxyIBean<>(context, handlerDispatcher);
+        ProxyIBean<T> handler = new ProxyIBean<>(context, this.beanStyleHandler,
+                handlerDispatcher);
         final T proxy = beanType
                 .cast(Proxy.newProxyInstance(beanType.getClassLoader(), interfaces, handler));
         handlerDispatcher.initHandler(proxy, context.metaInfo(), this);
@@ -133,7 +153,7 @@ public class ProxyIBeanFactory implements IBeanFactory {
 
     /**
      * Creates a {@link Builder} for setting up a new {@link ProxyIBeanFactory}.
-     * See class description above for an usage example.
+     * See the class description for a usage example.
      * 
      * @return the {@link Builder}
      */
@@ -144,24 +164,18 @@ public class ProxyIBeanFactory implements IBeanFactory {
     //@formatter:off     
     /**
      * Used for creating new instances of {@link ProxyIBeanFactory}.
-     * {@code Builder}s are not created by constructor, they are exclusively
-     * created by calling {@link ProxyIBeanFactory#builder()}.
-     * <pre>
-     * <code>
-     * ProxyIBeanFactory factory = ProxyIBeanFactory.builder()
-     *         .withBeanStyle(BeanStyle.MODERN_WITH_OPTIONAL)
-     *         .withToStringStyle(myToStringStyle)
-     *         .withDefaultInterfaceSupport()
-     *         .withInterfaceSupport(extensionSupport1)
-     *         .withInterfaceSupport(extensionSupport2)
-     *         .build();
-     * </code>
-     * </pre>
+     * {@code Builder}s are created with {@link ProxyIBeanFactory#builder()},
+     * see {@link ProxyIBeanFactory} for an example.
      * <p>
-     * Please note that a newly built {@code ProxyIBeanFactory} does not contain any
-     * extension interface support by default. Even the standard extension interfaces (like
-     * {@link NullSafe} or {@link Freezable}) are not supported out of the box, you need to 
-     * use {@link Builder#withDefaultInterfaceSupport()} when building the factory.
+     * Without further settings a factory uses the classic bean style,
+     * {@link ToStringStyle#SHORT_PREFIX_STYLE} and supports no extension
+     * interfaces at all, not even the built-in ones like {@link NullSafe} or
+     * {@link Freezable}. They need to be enabled with
+     * {@link #withDefaultInterfaceSupport()} or
+     * {@link #withInterfaceSupport(ExtensionSupport)}.
+     * <p>
+     * For the settings of bean style, {@code toString()} style and meta info
+     * parser the last call wins. Extension interface support is accumulated.
      */
     //@formatter:on     
     public static class Builder {
@@ -173,8 +187,8 @@ public class ProxyIBeanFactory implements IBeanFactory {
             if (beanStyle instanceof ClassicBeanStyleWithOptionalSupport) {
                 return BeanStyleHandler.CLASSIC_WITH_OPTIONAL_SUPPORT_HANDLER;
             }
-            if (beanStyle instanceof ModernBeanStyle) {
-                return BeanStyleHandler.MODERN_HANDLER;
+            if (beanStyle instanceof FluentBeanStyle) {
+                return BeanStyleHandler.FLUENT_HANDLER;
             }
             return BeanStyleHandler.DEFAULT_HANDLER;
         }
@@ -190,14 +204,9 @@ public class ProxyIBeanFactory implements IBeanFactory {
 
         /**
          * Sets the {@link IBeanMetaInfoParser} to be used by the factory. This
-         * method needs to be used only in very rare cases. If not set the
-         * factory will use a {@link CachedIBeanMetaInfoParser} which is best
-         * choice for most cases.
-         * <p>
-         * As a factory uses only one meta parser this method should be called
-         * only once for each {@code Builder}. If called multiple times only the
-         * last call will take effect.
-         * 
+         * is only needed in rare cases. The default is a
+         * {@link CachedIBeanMetaInfoParser}.
+         *
          * @param metaInfoParser
          *            the {@link IBeanMetaInfoParser} to be used in the factory
          * @return the {@code Builder} instance itself to enable chained calls
@@ -209,12 +218,10 @@ public class ProxyIBeanFactory implements IBeanFactory {
         }
 
         /**
-         * Determines the {@link ToStringStyle} to be used in the built factory.
-         * <p>
-         * As a factory uses only style this method should be called only once
-         * for each {@code Builder}. If called multiple times only the last call
-         * will take effect.
-         * 
+         * Sets the {@link ToStringStyle} that defines the format of
+         * {@code toString()}. The default is
+         * {@link ToStringStyle#SHORT_PREFIX_STYLE}.
+         *
          * @param toStringStyle
          *            either one of the predefined styles found in
          *            {@link ToStringStyle} or a custom {@link ToStringStyle}
@@ -228,16 +235,15 @@ public class ProxyIBeanFactory implements IBeanFactory {
         }
 
         /**
-         * Determines the {@link BeanStyle} to be used in the created factory.
+         * Sets the {@link BeanStyle} of the factory. The default is
+         * {@link BeanStyle#CLASSIC}.
          * <p>
-         * As a factory uses only style this method should be called only once
-         * for each {@code Builder}. If called multiple times only the last call
-         * will take effect.
-         * <p>
-         * If you are using a custom <code>BeanStyle</code> that is not built
-         * in, you might need to provide a {@link BeanStyleHandler} as well. In
-         * that case use {@link #withBeanStyle(BeanStyle, BeanStyleHandler)}.
-         * 
+         * For the built-in styles the matching {@link BeanStyleHandler} is
+         * chosen automatically. A custom style whose getters or setters differ
+         * in their runtime behavior from the classic style needs a handler of
+         * its own, use {@link #withBeanStyle(BeanStyle, BeanStyleHandler)} for
+         * it.
+         *
          * @param beanStyle
          *            one of the predefined styles in {@link BeanStyle} or a
          *            custom {@link BeanStyle} implementation
@@ -249,18 +255,11 @@ public class ProxyIBeanFactory implements IBeanFactory {
         }
 
         /**
-         * Determines the {@link BeanStyle} and its corresponding
-         * {@link BeanStyleHandler} to be used in the created factory. This
-         * method should only be used when providing a custom
-         * <code>BeanStyle</code> that is one of the predefined styles of the
-         * <em>IBean</em> framework. If you are using a predefined one like
-         * {@link BeanStyle#CLASSIC} or {@link BeanStyle#MODERN} used
-         * {@link #withBeanStyle(BeanStyle)} instead.
-         * <p>
-         * As a factory uses only style this method should be called only once
-         * for each {@code Builder}. If called multiple times only the last call
-         * will take effect.
-         * 
+         * Sets the {@link BeanStyle} of the factory together with the
+         * {@link BeanStyleHandler} that implements its runtime behavior. Only
+         * needed for custom bean styles, for the built-in ones use
+         * {@link #withBeanStyle(BeanStyle)}.
+         *
          * @param beanStyle
          *            one of the predefined styles in {@link BeanStyle} or a
          *            custom {@link BeanStyle} implementation
@@ -279,43 +278,32 @@ public class ProxyIBeanFactory implements IBeanFactory {
 
         //@formatter:off     
         /**
-         * Registers a handler for an extension interface that is supposed to be used in the 
-         * factory. This method needs to be called for each extension interface that is supposed
-         * to be supported by the factory. If you want to use the default handlers for the 
-         * built in extension interfaces use {@link #withDefaultInterfaceSupport()}
-         * as a shortcut.
+         * Enables an extension interface with its handler. This is the way to
+         * register custom extension interfaces, see
+         * {@link org.coliper.ibean.extension.custom.ExtensionHandler} for how to
+         * implement them. For the built-in extension interfaces
+         * {@link #withDefaultInterfaceSupport()} is the shortcut.
          * <p>
-         * With this method you can determine handler for custom extension interfaces or you
-         * can also provide your own handler for one of the built in extension interfaces.
-         * <p>
-         * Following sample code registers custom extension interface {@code ExtInterface} with 
-         * handler {@code ExtHandler}:
+         * Example registering the extension interface {@code Trimmed} with the
+         * stateless handler {@code TrimmedHandler}:
          * <pre>
-         * ExtensionSupport extSupport = new ExtensionSupport(
-         *         ExtInterface.class, 
-         *         ExtHandler.class, 
-         *         true); //handler stateful
+         * <code>
          * ProxyIBeanFactory factory = ProxyIBeanFactory.builder()
          *         .withDefaultInterfaceSupport()
-         *         .withInterfaceSupport(extSupport)
+         *         .withInterfaceSupport(new ExtensionSupport(Trimmed.class, TrimmedHandler.class))
          *         .build();
-         * </pre>  
-         * <p>
-         * Note: this method should be called only once for each extension support. Multiple calls
-         * will overwrite prior settings.
-         * 
-         * @param support an {@link ExtensionSupport} that bundles an extension interface with
-         * its handler. All built in handlers already provide an {@link ExtensionSupport}
-         * instance that can be used to register a built in extension interface with its 
-         * built in default handler, for example {@link NullSafeHandler#SUPPORT}.
-         * If handler or interface are custom a specific {@link ExtensionSupport} needs to be 
-         * provided.
-         * 
+         * </code>
+         * </pre>
+         * Every call adds a further extension interface. Handlers intercept
+         * getter and setter calls in the order in which they were registered.
+         * Each extension interface should be registered only once.
+         *
+         * @param support
+         *            bundles an extension interface with its handler. Each
+         *            built-in handler provides one for its extension interface,
+         *            for example {@link NullSafeHandler#SUPPORT}.
          * @return the {@code Builder} instance itself to enable chained calls
-         * @see <a href="{@docRoot}/org/coliper/ibean/package-summary.html#package.description">
-         *      IBean overview</a> 
          * @see ExtensionSupport
-         * @see ExtensionHandler ExtensionHandler (for how to implement custom handlers)
          */
         //@formatter:on     
         public Builder withInterfaceSupport(ExtensionSupport support) {
@@ -325,18 +313,14 @@ public class ProxyIBeanFactory implements IBeanFactory {
         }
 
         /**
-         * Convenience method that registers all default extension interfaces
-         * with their default handlers. Should be used instead of calling
-         * {@link #withInterfaceSupport(ExtensionSupport)} several times.
+         * Enables all built-in extension interfaces of package
+         * {@link org.coliper.ibean.extension} with their built-in handlers.
+         * {@code GsonSupport}, {@code Jackson2Support} and
+         * {@code Jackson3Support} are only enabled if the respective JSON
+         * library is on the classpath.
          * <p>
-         * Please note that a newly built {@code ProxyIBeanFactory} does not
-         * contain any extension interface support by default. Even the standard
-         * extension interfaces (like {@link NullSafe} or {@link Freezable}) are
-         * not supported out of the box, you need to use this method when
-         * building the factory.
-         * <p>
-         * This method should be called only once per factory creation.
-         * 
+         * This method should be called only once per builder.
+         *
          * @return the {@code Builder} instance itself to enable chained calls
          */
         public Builder withDefaultInterfaceSupport() {
@@ -345,13 +329,11 @@ public class ProxyIBeanFactory implements IBeanFactory {
         }
 
         /**
-         * Finally creates the specified {@link ProxyIBeanFactory}. Although it
-         * is meant that per builder instance this method is executed only once
-         * and as a final call, it is not prohibited that the factory is
-         * modified afterwards with further {@code withXXX} calls and several
-         * factories are created. Still this kind of use is discouraged and
-         * might be prohibited in future versions.
-         * 
+         * Creates the factory with the settings of this builder. A builder is
+         * meant to build one factory. Building several factories, also after
+         * further {@code withXXX} calls, works but is discouraged and might be
+         * prohibited in future versions.
+         *
          * @return the newly created factory
          */
         public ProxyIBeanFactory build() {
@@ -373,7 +355,6 @@ public class ProxyIBeanFactory implements IBeanFactory {
                 this.extendedInterfacesKit.getSupportedExtendedInterfaces();
         IBeanTypeMetaInfo<T> meta =
                 this.metaInfoParser.parse(beanType, this.beanStyle, supportedExtendedInterfaces);
-        return new IBeanContext<>(this, meta, this.toStringStyle, this.beanStyle,
-                this.beanStyleHandler);
+        return new IBeanContext<>(this, meta, this.toStringStyle, this.beanStyle);
     }
 }

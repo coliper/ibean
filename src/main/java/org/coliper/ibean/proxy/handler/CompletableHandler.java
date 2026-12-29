@@ -21,11 +21,13 @@ import org.coliper.ibean.IBeanFactory;
 import org.coliper.ibean.IBeanFieldMetaInfo;
 import org.coliper.ibean.extension.BeanIncompleteException;
 import org.coliper.ibean.extension.Completable;
-import org.coliper.ibean.proxy.ExtensionHandler;
-import org.coliper.ibean.proxy.ExtensionSupport;
-import org.coliper.ibean.proxy.IBeanContext;
-import org.coliper.ibean.proxy.IBeanFieldAccess;
+import org.coliper.ibean.extension.custom.ExtensionHandler;
+import org.coliper.ibean.extension.custom.ExtensionSupport;
+import org.coliper.ibean.extension.custom.IBeanContext;
+import org.coliper.ibean.extension.custom.IBeanFieldAccess;
+import org.coliper.ibean.extension.custom.StatelessExtensionHandler;
 import org.coliper.ibean.proxy.ProxyIBeanFactory;
+import org.coliper.ibean.util.ReflectionUtil;
 
 /**
  * {@link ExtensionHandler} implementation for bean extension interface
@@ -40,36 +42,30 @@ public class CompletableHandler extends StatelessExtensionHandler {
      * configuring extension handlers in {@link IBeanFactory}s, for example in
      * {@link ProxyIBeanFactory.Builder#withInterfaceSupport(ExtensionSupport)}.
      */
-    public static final ExtensionSupport SUPPORT =
-            new ExtensionSupport(Completable.class, CompletableHandler.class, false/* stateful */);
+    public static final ExtensionSupport SUPPORT = new ExtensionSupport(Completable.class,
+            CompletableHandler.class);
 
-    private static final Method IS_COMPLETE_METHOD;
-    private static final Method ASSERT_COMPLETE_METHOD;
-    static {
-        try {
-            IS_COMPLETE_METHOD = Completable.class.getMethod("isComplete");
-            ASSERT_COMPLETE_METHOD = Completable.class.getMethod("assertComplete");
-        } catch (NoSuchMethodException | SecurityException e) {
-            throw new RuntimeException(e);
-        }
-    }
+    private final static Method IS_COMPLETE_METHOD =
+            ReflectionUtil.lookupInterfaceMethod(Completable.class, s -> s.isComplete());
+    private final static Method ASSERT_COMPLETE_METHOD =
+            ReflectionUtil.lookupInterfaceMethod(Completable.class, s -> s.assertComplete());
 
     /*
      * (non-Javadoc)
      * 
-     * @see org.coliper.ibean.proxy.handler.StatelessExtendedInterfaceHandler#
-     * handleExtendedInterfaceCall(org.coliper.ibean.proxy.IBeanContext,
-     * org.coliper.ibean.proxy.IBeanFieldAccess, java.lang.reflect.Method,
+     * @see org.coliper.ibean.extension.custom.ExtensionHandler#
+     * handleExtendedInterfaceCall(org.coliper.ibean.extension.custom.IBeanContext,
+     * org.coliper.ibean.extension.custom.IBeanFieldAccess, java.lang.reflect.Method,
      * java.lang.Object[])
      */
     @Override
     public Object handleExtendedInterfaceCall(IBeanContext<?> context, IBeanFieldAccess bean,
-            Object proxyInstance, Method method, Object[] params) throws Throwable {
+            Object beanInstance, Method method, Object[] params) throws Throwable {
         if (IS_COMPLETE_METHOD.equals(method)) {
             return this.handleIsCompleteCall(context, bean);
         }
         if (ASSERT_COMPLETE_METHOD.equals(method)) {
-            return this.handleAssertCompleteCall(context, bean, proxyInstance);
+            return this.handleAssertCompleteCall(context, bean, beanInstance);
         }
         throw new UnsupportedOperationException("unexpected call of " + method);
     }
@@ -80,11 +76,11 @@ public class CompletableHandler extends StatelessExtensionHandler {
     }
 
     private Object handleAssertCompleteCall(IBeanContext<?> context, IBeanFieldAccess bean,
-            Object proxyInstance) throws Throwable {
+            Object beanInstance) throws Throwable {
         if (!isBeanComplete(context, bean)) {
             throw new BeanIncompleteException();
         }
-        return proxyInstance; /* this */
+        return beanInstance; /* this */
     }
 
     private boolean isBeanComplete(IBeanContext<?> context, IBeanFieldAccess bean) {

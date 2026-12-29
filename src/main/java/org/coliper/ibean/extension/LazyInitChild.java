@@ -15,58 +15,41 @@
 package org.coliper.ibean.extension;
 
 /**
- * Extension interface that supports with on-the-fly creation of nested IBeans.
- * When IBean types reference each other you might want to chain getter calls to
- * have short code and to avoid unnecessary temporary variables. The problem
- * with chained getters is that you can easily run into null pointer scenarios.
- * And here come the lazy initialization interfaces into play. They simply
- * create the referenced IBean if it is {@code null}.<br>
- * 
- * <p>
- * See following example:
- * </p>
- * 
+ * Extension interface for the automatic creation of nested beans. Chained
+ * getter calls like {@code customer.getAddress().setCity(city)} fail with a
+ * {@code NullPointerException} if the nested bean does not exist yet. The lazy
+ * initialization interfaces create the nested bean on first access instead:
+ *
  * <pre>
  * <code>
- * interface Address extends LazyInitChild {
+ * public interface Address extends LazyInitChild {
  *     String getCity();
- *     void setCity(String c);
+ *     void setCity(String city);
  * }
- * 
- * interface Customer extends LazyInitParent {
+ *
+ * public interface Customer extends LazyInitParent {
  *     Address getAddress();
- *     void setAddress(Address a);
+ *     void setAddress(Address address);
  * }
- * 
- * void changeCity(String city) {
- *     Customer customer = ...;
- *     // Now here comes the code with the potential null pointer that is prevented by the 
- *     // LazyInitXXX interfaces. If the customer does not yet own an Address object
- *     // a new Address instance is created on the fly.
- *     customer.getAddress().setCity(city);
- * } 
+ *
+ * Customer customer = IBean.newOf(Customer.class);
+ * customer.getAddress().setCity("Springfield");    // the Address is created on first access
  * </code>
  * </pre>
- * 
- * To have precise control over instance creation the logic is split into two
- * interfaces:
+ *
+ * The feature consists of two interfaces:
  * <ul>
- * <li>{@link LazyInitChild} for the bean type that might be created on demand
- * and</li>
- * <li>{@link LazyInitParent} for the bean type that is referencing the child
- * and whose getter calls are intercepted and checked for potential null
- * returns.</li>
+ * <li>{@code LazyInitChild} for the bean types that may be created this
+ * way,</li>
+ * <li>{@link LazyInitParent} for the bean types whose getters create missing
+ * nested beans.</li>
  * </ul>
- * Often you might not want to distinguish between parents and children. In that
- * case you can simply extend all your bean types with {@link LazyInit} which is
- * a combination of {@link LazyInitChild} and {@link LazyInitParent}.
- * 
+ * {@link LazyInit} combines both and is the simplest choice if there is no need
+ * to distinguish.
  * <p>
- * {@link LazyInitChild} are always created with the same bean factory as their
- * {@link LazyInitParent}s. That of course means that their bean style needs to
- * match.
- * </p>
- * 
+ * Nested beans are created by the same factory as their parent, so they use
+ * the same bean style.
+ *
  * @author alex@coliper.org
  */
 public interface LazyInitChild {

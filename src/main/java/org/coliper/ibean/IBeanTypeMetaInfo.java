@@ -23,11 +23,11 @@ import java.util.Optional;
 import com.google.common.collect.ImmutableList;
 
 /**
- * Class that holds all IBean relevant meta information about a specific bean
- * type, mainly a list of all contained fields.
- * <p>
- * This class is created once via constructor and is then immutable afterwards.
- * 
+ * Meta information about a bean interface, mainly the list of its properties
+ * ("fields"). Created by {@link IBeanMetaInfoParser}. Instances are immutable.
+ *
+ * @param <T>
+ *            the bean interface type
  * @author alex@coliper.org
  */
 public class IBeanTypeMetaInfo<T> {
@@ -97,22 +97,22 @@ public class IBeanTypeMetaInfo<T> {
     }
 
     /**
-     * Provides a method containing custom implementation of
-     * {@code Object.equals()}. The method is named {@code _equals} by
-     * convention.
-     * 
-     * @return the optional method
+     * Provides the default method {@code _equals} of the bean type, which
+     * replaces the default implementation of {@code equals()}.
+     *
+     * @return the method or an empty {@code Optional} if the bean type has
+     *         none
      */
     public Optional<Method> customEqualsMethod() {
         return customEqualsMethods;
     }
 
     /**
-     * Provides a method containing custom implementation of
-     * {@code Object.hashCode()}. The method is named {@code _hashCode} by
-     * convention.
-     * 
-     * @return the optional method
+     * Provides the default method {@code _hashCode} of the bean type, which
+     * replaces the default implementation of {@code hashCode()}.
+     *
+     * @return the method or an empty {@code Optional} if the bean type has
+     *         none
      */
     public Optional<Method> customHashCodeMethod() {
         return customHashCodeMethod;

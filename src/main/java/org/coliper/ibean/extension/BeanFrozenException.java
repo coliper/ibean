@@ -15,8 +15,8 @@
 package org.coliper.ibean.extension;
 
 /**
- * Thrown from beans that are extended with {@link Freezable} interface when
- * their status is frozen and a setter is called.
+ * Thrown by setters of beans that extend {@link Freezable} if the bean is
+ * frozen.
  * 
  * @see Freezable
  * @author alex@coliper.org

@@ -18,16 +18,16 @@ import static com.google.common.base.Preconditions.checkArgument;
 import static java.util.Objects.requireNonNull;
 
 import java.lang.reflect.Method;
+import java.util.Optional;
 
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.coliper.ibean.util.ReflectionUtil;
 
 /**
- * Meta description of a field belonging to an IBean, more precisely does it
- * provide name, type, getter method and setter method of the field.
- * <p>
- * This class is created via constructor and is then immutable.
- * 
+ * Meta information about a single property ("field") of a bean interface: its
+ * name, type, getter and setter. Part of an {@link IBeanTypeMetaInfo}.
+ * Instances are immutable.
+ *
  * @author alex@coliper.org
  */
 public class IBeanFieldMetaInfo {
@@ -111,13 +111,26 @@ public class IBeanFieldMetaInfo {
     }
 
     /**
-     * Provides the sorting index of the field within its
-     * {@link IBeanTypeMetaInfo}.
-     * 
-     * @return some zero based positive integer
+     * Provides the position of the field within
+     * {@link IBeanTypeMetaInfo#fieldMetaInfos()}. Fields are sorted by name.
+     *
+     * @return a zero based index
      */
     public int ordinal() {
         return this.ordinal;
+    }
+
+    /**
+     * Determines if the getter method returns {@link Optional} although the
+     * field type is not {@code Optional}. Such fields are optional, the getter
+     * wraps the field value into an {@code Optional}.
+     *
+     * @return {@code true} if the getter returns an {@link Optional} of the
+     *         field type
+     */
+    public boolean hasOptionalSupport() {
+        return this.fieldType != Optional.class
+                && this.getterMethod.getReturnType() == Optional.class;
     }
 
     /*

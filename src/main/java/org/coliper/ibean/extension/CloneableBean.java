@@ -16,67 +16,73 @@ package org.coliper.ibean.extension;
 
 import java.util.Collection;
 
-import org.coliper.ibean.IBean;
-import org.coliper.ibean.IBeanFactory;
-
 /**
- * Enables cloning of beans via {@link Object#clone()}. To enable cloning the
- * bean type needs to extend {@link CloneableBean}. {@link #clone()} will always
- * return a bean of exactly the same type as the origin bean. Therefore the
- * generic type parameter must always be set to the declared bean type or at
- * least to one of its super types. The generic type here gives the advantage of
- * not having to cast the returned clone.
- * <p>
- * Example: <code>
- * public interface Customer extends CloneableBean&lt;Customer&gt; {
- *     ...
+ * Extension interface that adds {@link #clone()} and {@link #deepClone()} to a
+ * bean.
+ *
+ * <pre>
+ * <code>
+ * public interface Order extends CloneableBean&lt;Order&gt; {
+ *     List&lt;String&gt; getItems();
+ *     void setItems(List&lt;String&gt; items);
+ * }
+ *
+ * Order copy = order.clone();
+ * copy.getItems() == order.getItems();         // true, the list is shared
+ *
+ * Order deepCopy = order.deepClone();
+ * deepCopy.getItems() == order.getItems();     // false, the list was copied
+ * deepCopy.equals(order);                      // true
  * </code>
+ * </pre>
+ *
+ * The type parameter {@code T} is the return type of both methods. It should
+ * be the bean type or one of its super types, which saves casting the clone.
+ * A clone always has the same type as the original bean.
  * <p>
- * <em>Attention:</em>
- * <ul>
- * <li>A cloned bean has all field values copied from its origin but does
- * <em>not</em> have all extension interface states replicated as well. The
- * extension interface states are those of a newly created bean.<br>
- * For example if your bean type extends {@link Freezable} and you clone a
- * frozen bean the cloned bean will not be frozen as well.</li>
- * <li>Although <code>clone()</code> is a method from {@link Object} you always
- * need a dedicated handler for cloning in your {@link IBeanFactory}. This needs
- * to be considered when creating custom factories. If you use {@link IBean}
- * with its default configuration this can be neglected.</li>
- * </ul>
- * 
+ * A clone gets the field values of the original, but the initial state of all
+ * other extension interfaces. For example the clone of a frozen
+ * {@link Freezable} bean is not frozen, and a clone is not marked as modified
+ * by {@link ModificationAware}.
+ *
+ * @param <T>
+ *            the bean type
  * @author alex@coliper.org
  */
 public interface CloneableBean<T> extends Cloneable {
     /**
-     * Creates a copy of this bean, having the same field values but having an
-     * initial state on any extension interface. If field value is an object the newly created
-     * bean will also reference the same object. If you need the field values also cloned use
-     * {@link #deepClone()}.
-     * 
-     * @return an IBean of the same type
+     * Creates a shallow copy of this bean: the clone references the same
+     * field values as the original. Use {@link #deepClone()} to copy the field
+     * values as well.
+     *
+     * @return a new bean of the same type
      */
     T clone();
 
     /**
-     * Creates a copy of this bean with the same field values. In opposite to {@link #clone()}
-     * field values are also cloned with following logic:<ul>
-     * <li>Fields of type {@link Cloneable} are just cloned but no special deep cloning algorithm
-     *     is executed on them.</li>
-     * <li>There is a special logic for fields of type {@link Collection}. If the collection is 
-     *     {@link Cloneable} it is cloned. If in addition it is also modifiable deep cloning is also
-     *     executed on its elements, that is, all contained elements will be replaced by their deep
-     *     clones. A collection is considered as modifiable when it supports methods
-     *     {@link Collection#clear()} and {@link Collection#add(Object)}.</li>
-     * <li>Fields of type {@link CloneableBean} are recursively deep cloned.</li>
-     * <li>Any field that is not of type {@link Cloneable} or {@link CloneableBean} is not cloned.
-     * </li> 
+     * Creates a deep copy of this bean, which also copies the field values:
+     * <ul>
+     * <li>Fields of type {@link CloneableBean} are deep cloned
+     * recursively.</li>
+     * <li>{@link Collection}s that are {@link Cloneable} (like
+     * {@code ArrayList} or {@code HashSet}) are cloned. If the clone is
+     * modifiable, that is, supports {@link Collection#clear()} and
+     * {@link Collection#add(Object)}, its elements are replaced by their deep
+     * clones.</li>
+     * <li>Other {@link Cloneable} values, like arrays or {@code Date}, are
+     * cloned with their {@code clone()} method, without deep cloning their
+     * content.</li>
+     * <li>All other values are shared, which is fine for immutable values like
+     * {@code String} or {@code LocalDate}. This includes collections that are
+     * not {@code Cloneable}, like the ones from {@code List.of()}.</li>
      * </ul>
-     * 
-     * {@link #deepClone()} has no cycle detection. If you need cycle detection or a more 
-     * sophisticated cloning use one of the deep cloning Java frameworks out there.
-     *  
-     * @return an IBean of the same type
+     * Within one {@code deepClone()} call every object is cloned only once.
+     * Objects that are referenced several times, also via reference cycles,
+     * are replaced by the same clone, so the copy has the same structure as the
+     * original. For more sophisticated deep cloning use a dedicated
+     * library.
+     *
+     * @return a new bean of the same type
      */
     T deepClone();
 }

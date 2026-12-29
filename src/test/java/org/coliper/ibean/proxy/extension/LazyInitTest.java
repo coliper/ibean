@@ -14,61 +14,18 @@
 
 package org.coliper.ibean.proxy.extension;
 
-import static org.assertj.core.api.Assertions.assertThat;
-
 import org.coliper.ibean.BeanStyle;
 import org.coliper.ibean.IBeanFactory;
-import org.coliper.ibean.extension.LazyInit;
-import org.coliper.ibean.extension.LazyInitChild;
-import org.coliper.ibean.extension.LazyInitParent;
-import org.coliper.ibean.proxy.ProxyIBeanFactory;
-import org.junit.Test;
+import org.coliper.ibean.factory.extension.AbstractLazyInitTest;
+import org.coliper.ibean.proxy.ProxyFactoryUtil;
 
 /**
  * @author alex@coliper.org
  *
  */
-public class LazyInitTest {
-
-    public static interface Parent extends LazyInitParent {
-        Child child();
-
-        Parent child(Child c);
-    }
-
-    public static interface Child extends LazyInitChild {
-        Child parent(Parent p);
-
-        Parent parent();
-    }
-
-    public static interface Endless extends LazyInit {
-        Endless other();
-
-        Endless other(Endless o);
-    }
-
-    private final IBeanFactory factory;
-
-    protected LazyInitTest(IBeanFactory factory) {
-        this.factory = factory;
-    }
-
-    public LazyInitTest() {
-        this(ProxyIBeanFactory.builder().withBeanStyle(BeanStyle.MODERN)
-                .withDefaultInterfaceSupport().build());
-    }
-
-    @Test
-    public void testCombined() {
-        assertThat(this.factory.create(Endless.class).other().other().other()).isNotNull();
-    }
-
-    @Test
-    public void testParentAndChild() {
-        Parent parent = this.factory.create(Parent.class);
-        Child child = parent.child();
-        assertThat(child).isNotNull();
-        assertThat(child.parent()).isNull();
+public class LazyInitTest extends AbstractLazyInitTest {
+    @Override
+    protected IBeanFactory createBeanFactory(BeanStyle style) {
+        return ProxyFactoryUtil.factoryWithStyle(style);
     }
 }

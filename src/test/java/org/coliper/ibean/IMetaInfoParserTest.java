@@ -42,7 +42,7 @@ public class IMetaInfoParserTest {
         assertEquals(0, meta.getterMethod().getParameterTypes().length);
         assertEquals(setterName, meta.setterMethod().getName());
         if (getterName.equals(setterName)) {
-            // we "guess" modern style
+            // we "guess" fluent style
             assertSame(meta.getterMethod().getDeclaringClass(),
                     meta.setterMethod().getReturnType());
         } else {
@@ -82,19 +82,19 @@ public class IMetaInfoParserTest {
     }
 
     @Test
-    public void testSampleBeanModern() {
-        IBeanTypeMetaInfo<SampleBeanModern> meta = this.parser.parse(SampleBeanModern.class,
-                BeanStyle.MODERN, Collections.emptyList());
+    public void testSampleBeanFluent() {
+        IBeanTypeMetaInfo<SampleBeanFluent> meta = this.parser.parse(SampleBeanFluent.class,
+                BeanStyle.FLUENT, Collections.emptyList());
         assertNotNull(meta);
-        assertSame(SampleBeanModern.class, meta.beanType());
-        assertSame(BeanStyle.MODERN, meta.beanStyle());
+        assertSame(SampleBeanFluent.class, meta.beanType());
+        assertSame(BeanStyle.FLUENT, meta.beanStyle());
         List<IBeanFieldMetaInfo> fields = meta.fieldMetaInfos();
         assertEquals(5, fields.size());
         checkFieldInfo(fields.get(0), "booleanPrimitive", boolean.class, "booleanPrimitive",
                 "booleanPrimitive");
         checkFieldInfo(fields.get(1), "date", Date.class, "date", "date");
         checkFieldInfo(fields.get(2), "intObject", Integer.class, "intObject", "intObject");
-        checkFieldInfo(fields.get(3), "self", SampleBeanModern.class, "self", "self");
+        checkFieldInfo(fields.get(3), "self", SampleBeanFluent.class, "self", "self");
         checkFieldInfo(fields.get(4), "string", String.class, "string", "string");
         assertThat(meta.customEqualsMethod().isPresent()).isFalse();
         assertThat(meta.customHashCodeMethod().isPresent()).isFalse();

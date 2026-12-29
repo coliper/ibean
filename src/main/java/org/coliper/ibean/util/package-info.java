@@ -13,6 +13,8 @@
  */
 
 /**
- * Mainly contains utility classes for internal use in the IBean library.
+ * Contains utility classes for internal use in the IBean library. They are
+ * public because generated bean classes use them, but they are not meant to be
+ * used by applications.
  */
 package org.coliper.ibean.util;

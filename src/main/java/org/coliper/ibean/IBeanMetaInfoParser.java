@@ -42,19 +42,23 @@ public class IBeanMetaInfoParser {
     private static final String CUSTOM_HASHCODE_METHOD_NAME = "_hashCode";
 
     /**
-     * Validates if a given class matches all criteria for being an IBean
-     * interface and if that is the case then retrieves all relevant information
-     * about the all fields contained in the class. See
+     * Validates if a given class is a valid bean interface and, if so, collects
+     * the meta information about all its fields. See
      * {@link IBeanFieldMetaInfo} about what information is gathered for each
      * field.
      * <p>
-     * A given type is a valid IBean interface if following criteria match:
+     * A given type is a valid bean interface if
      * <ul>
-     * <li>The bean type contains no methods other setters and getters, with the
-     * exception of methods of some specifically excluded super interfaces.</li>
-     * <li>All getters and setters match to the used {@link BeanStyle}.</li>
-     * <li>Every getter method has a matching setter and vice versa.</li>
+     * <li>it is an interface,</li>
+     * <li>all its abstract methods are getters or setters according to the
+     * given {@link BeanStyle}, except the methods of
+     * {@code ignorableSuperInterfaces},</li>
+     * <li>every getter has a matching setter and vice versa and</li>
+     * <li>it has at most one default method {@code _equals} with one parameter
+     * and at most one default method {@code _hashCode} without parameters.</li>
      * </ul>
+     * Default and static methods are ignored otherwise. The fields of the
+     * result are sorted by name.
      * 
      * @param beanType
      *            the IBean interface candidate to parse

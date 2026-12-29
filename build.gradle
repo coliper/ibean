@@ -1,15 +1,35 @@
+import com.vanniktech.maven.publish.JavaLibrary
+import com.vanniktech.maven.publish.JavadocJar
+import com.vanniktech.maven.publish.SourcesJar
+
+plugins {
+    id 'java-library'
+    // Publishing to Maven Central (Central Portal), see RELEASING.md
+    id 'com.vanniktech.maven.publish' version '0.37.0'
+}
 
 def PROJECTNAME = "Coliper IBean"
 
-// Apply the java-library plugin to add support for Java Library
-apply plugin: 'java-library'
-apply plugin: 'maven'
-apply plugin: 'signing'
-
 group = "org.coliper"
-version = '0.4.6'
+version = '0.9.0'
 description = 'creates all artifacts of the Coliper IBean project'
-sourceCompatibility = 1.8
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+
+    // Optional features: JSON support needs Gson respectively Jackson 2, which are not
+    // pulled in transitively (published as <optional> dependencies in the POM).
+    registerFeature('gsonSupport') {
+        usingSourceSet(sourceSets.main)
+    }
+    registerFeature('jackson2Support') {
+        usingSourceSet(sourceSets.main)
+    }
+    registerFeature('jackson3Support') {
+        usingSourceSet(sourceSets.main)
+    }
+}
 
 
 
@@ -22,19 +42,30 @@ repositories {
 
 dependencies {
     // This dependency is exported to consumers, that is to say found on their compile classpath.
-    api 'org.apache.commons:commons-lang3:3.4'
-    api 'com.squareup:javapoet:1.11.1'
+    api 'org.apache.commons:commons-lang3:3.18.0'
+    api 'com.palantir.javapoet:javapoet:0.13.0'
 
     // This dependency is used internally, and not exposed to consumers on their own compile classpath.
-    implementation 'com.google.guava:guava:21.0'
-    implementation 'com.google.code.gson:gson:2.4'
-    implementation 'com.fasterxml.jackson.core:jackson-core:2.6.1'
-    implementation 'com.fasterxml.jackson.core:jackson-databind:2.6.1'
+    implementation 'com.google.guava:guava:33.7.2-jre'
+    implementation 'org.codehaus.janino:janino:3.1.6'
+
+    // Optional dependencies, only needed for GsonSupport, Jackson2Support respectively
+    // Jackson3Support.
+    gsonSupportImplementation 'com.google.code.gson:gson:2.10.1'
+    jackson2SupportImplementation 'com.fasterxml.jackson.core:jackson-core:2.18.11'
+    jackson2SupportImplementation 'com.fasterxml.jackson.core:jackson-databind:2.18.11'
+    jackson3SupportImplementation 'tools.jackson.core:jackson-core:3.3.1'
+    jackson3SupportImplementation 'tools.jackson.core:jackson-databind:3.3.1'
 
     // Use JUnit test framework
-    testImplementation 'junit:junit:4.12'
-    testImplementation 'commons-beanutils:commons-beanutils:1.9.3'
-    testImplementation 'org.assertj:assertj-core:3.8.0'
+    testImplementation 'com.google.code.gson:gson:2.10.1'
+    testImplementation 'com.fasterxml.jackson.core:jackson-core:2.18.11'
+    testImplementation 'com.fasterxml.jackson.core:jackson-databind:2.18.11'
+    testImplementation 'tools.jackson.core:jackson-core:3.3.1'
+    testImplementation 'tools.jackson.core:jackson-databind:3.3.1'
+    testImplementation 'junit:junit:4.13.1'
+    testImplementation 'commons-beanutils:commons-beanutils:1.11.0'
+    testImplementation 'org.assertj:assertj-core:3.27.7'
 }
 
 
@@ -43,108 +74,159 @@ dependencies {
 
 javadoc {
     title = PROJECTNAME + ' API ' + version 
-    options.source = "8"
-    options.stylesheetFile file('doc-src/javadoc-stylesheet.css', PathValidation.FILE)
-    options.links "https://commons.apache.org/proper/commons-lang/apidocs/",
-                  "https://docs.oracle.com/javase/8/docs/api/",
-                  "http://fasterxml.github.io/jackson-core/javadoc/2.6/",
-                  "http://fasterxml.github.io/jackson-databind/javadoc/2.6/"
-    options.linksOffline("https://static.javadoc.io/com.google.code.gson/gson/2.8.5/", 
-                         "./doc-src/gson-2.4-javadoc")
+    options.source = "17"
+    options.addBooleanOption('Xdoclint:none', true)
+    options.links "https://javadoc.io/doc/org.apache.commons/commons-lang3/3.18.0/",
+                  "https://docs.oracle.com/en/java/javase/17/docs/api/",
+                  "https://www.javadoc.io/doc/com.fasterxml.jackson.core/jackson-core/2.18.11/",
+                  "https://www.javadoc.io/doc/com.fasterxml.jackson.core/jackson-databind/2.18.11/"
+    // The API docs of Gson and Jackson 3 are organized in modules. As IBean is not a
+    // named module, javadoc would ignore them. Therefore they are linked offline with the
+    // module directory in the URL and an element-list without the "module:" line.
+    options.linksOffline("https://www.javadoc.io/doc/com.google.code.gson/gson/2.10.1/com.google.gson/",
+                         "doc-src/javadoc-element-lists/gson")
+    options.linksOffline("https://www.javadoc.io/doc/tools.jackson.core/jackson-core/3.3.1/tools.jackson.core/",
+                         "doc-src/javadoc-element-lists/jackson3-core")
+    options.linksOffline("https://www.javadoc.io/doc/tools.jackson.core/jackson-databind/3.3.1/tools.jackson.databind/",
+                         "doc-src/javadoc-element-lists/jackson3-databind")
 }
 
-task createPagesIntro(type: Copy) {
-    from 'doc-src/intro.templ.md'
-    into 'docs'
-    filter {l -> l.replace('$version$', version)
-                 .replace('$javadoc.url$', 'api')
-                 .replace('$source.url$', 'https://github.com/coliper/ibean/blob/master')}
-    rename '.*', 'index.md'
-}
+// Placeholders in doc-src/*.md: $version$, $javadoc.url$, $source.url$, $userguide.url$
+//
+// The documentation tasks declare only their target file as output. A Copy task into a
+// directory would claim the whole directory (for example docs/ including docs/api) and
+// conflict with the outputs of other tasks.
 
-task createRootReadme(type: Copy) {
-    from 'doc-src/intro.templ.md'
-    into buildDir
-    filter {l -> l.replace('$version$', version)
-                 .replace('$javadoc.url$', "https://static.javadoc.io/org.coliper/ibean/${version}")
-                 .replace('$source.url$', "https://github.com/coliper/ibean/blob/v${version}")}
-    rename '.*', 'README.md'
-}
-
-task createUserManuals {
-    dependsOn 'createPagesIntro'
-    dependsOn 'createRootReadme'
-}
-
-//////////////////////////////////////////////////////////////////////////////////////////
-// Creation of upload artefacts.
-
-archivesBaseName = "ibean"
-
-task sourcesJar(type: Jar, dependsOn: classes) {
-    classifier = 'sources'
-    from sourceSets.main.allSource
-}
-
-task javadocJar(type: Jar, dependsOn: javadoc) {
-    classifier = 'javadoc'
-    from javadoc.destinationDir
-}
-
-artifacts {
-    archives sourcesJar
-    archives javadocJar
-}
-
-signing {
-    sign configurations.archives
-}
-
-
-//////////////////////////////////////////////////////////////////////////////////////////
-// Maven Central upload.
-
-uploadArchives {
-  repositories {
-    mavenDeployer {
-      beforeDeployment { MavenDeployment deployment -> signing.signPom(deployment) }
-
-      repository(url: "https://oss.sonatype.org/service/local/staging/deploy/maven2/") {
-        authentication(userName: ossrhUsername, password: ossrhPassword)
-      }
-
-      snapshotRepository(url: "https://oss.sonatype.org/content/repositories/snapshots/") {
-        authentication(userName: ossrhUsername, password: ossrhPassword)
-      }
-
-      pom.project {
-        name 'Coliper IBean'
-        packaging 'jar'
-        // optionally artifactId can be defined here 
-        description 'Java library used to define beans as interfaces.'
-        url 'https://coliper.github.io/ibean'
-
-        scm {
-          connection 'scm:git:git://github.com/coliper/ibean.git'
-          developerConnection 'scm:git:ssh://github.com:coliper/ibean.git'
-          url 'http://github.com/coliper/ibean/tree/master'
+def registerDocTemplateTask(String taskName, String templatePath, File targetFile,
+        Map<String, String> replacements, String taskDescription) {
+    tasks.register(taskName) {
+        group = 'documentation'
+        description = taskDescription
+        def template = file(templatePath)
+        inputs.file template
+        inputs.property 'replacements', replacements
+        outputs.file targetFile
+        doLast {
+            def text = template.getText('UTF-8')
+            replacements.each { placeholder, value -> text = text.replace(placeholder, value) }
+            targetFile.setText(text, 'UTF-8')
         }
+    }
+}
+
+def docVersion = version.toString()
+def pagesReplacements = [
+        '$version$'      : docVersion,
+        '$javadoc.url$'  : 'api',
+        '$source.url$'   : 'https://github.com/coliper/ibean/blob/master',
+        '$userguide.url$': 'userguide.md']
+
+registerDocTemplateTask('createPagesIntro', 'doc-src/intro.templ.md', file('docs/index.md'),
+        pagesReplacements, 'Creates docs/index.md (GitHub Pages) from doc-src/intro.templ.md.')
+
+registerDocTemplateTask('createPagesUserGuide', 'doc-src/userguide.md', file('docs/userguide.md'),
+        pagesReplacements, 'Creates docs/userguide.md (GitHub Pages) from doc-src/userguide.md.')
+
+registerDocTemplateTask('createRootReadme', 'doc-src/intro.templ.md',
+        layout.buildDirectory.file('README.md').get().asFile,
+        ['$version$'      : docVersion,
+         '$javadoc.url$'  : "https://static.javadoc.io/org.coliper/ibean/${docVersion}".toString(),
+         '$source.url$'   : "https://github.com/coliper/ibean/blob/v${docVersion}".toString(),
+         '$userguide.url$': 'https://coliper.github.io/ibean/userguide.html'],
+        'Creates build/README.md from doc-src/intro.templ.md, to be copied to the project root.')
+
+tasks.register('createUserManuals') {
+    group = 'documentation'
+    description = 'Creates docs/index.md, docs/userguide.md and build/README.md.'
+    dependsOn 'createPagesIntro', 'createPagesUserGuide', 'createRootReadme'
+}
+
+// Replaces docs/api with the generated javadoc: files that are no longer generated are
+// deleted.
+tasks.register('copyJavadocToDocs', Sync) {
+    group = 'documentation'
+    description = 'Replaces docs/api with the javadoc generated by task javadoc.'
+    from javadoc
+    into 'docs/api'
+}
+
+// Copies build/README.md to the project root. Declares only README.md as output: a Copy task
+// into the project directory would claim the whole directory.
+tasks.register('copyReadmeToRoot') {
+    group = 'documentation'
+    description = 'Replaces README.md in the project root with build/README.md.'
+    dependsOn 'createRootReadme'
+    def source = layout.buildDirectory.file('README.md').get().asFile
+    def target = file('README.md')
+    inputs.file source
+    outputs.file target
+    doLast {
+        target.bytes = source.bytes
+    }
+}
+
+tasks.register('createFullDoc') {
+    group = 'documentation'
+    description = 'Creates all documentation: user manuals (createUserManuals), javadoc, ' +
+            'which replaces docs/api, and README.md in the project root.'
+    dependsOn 'createUserManuals', 'copyJavadocToDocs', 'copyReadmeToRoot'
+}
+
+//////////////////////////////////////////////////////////////////////////////////////////
+// Publishing to Maven Central via the Central Portal (https://central.sonatype.com).
+// Release process, credentials and signing key: see RELEASING.md.
+//
+//   ./gradlew publishToMavenCentral   uploads a deployment, publish it on the Central Portal
+//   ./gradlew publishToMavenLocal     installs into ~/.m2 for local testing (no signing needed)
+
+base {
+    archivesName = "ibean"
+}
+
+mavenPublishing {
+    // Upload only: the deployment is validated by the Central Portal and then published
+    // manually there ("Publish" button). Use publishAndReleaseToMavenCentral to release
+    // without that manual step.
+    publishToMavenCentral()
+    signAllPublications()
+
+    configure(new JavaLibrary(new JavadocJar.Javadoc(), new SourcesJar.Sources()))
+
+    coordinates(project.group.toString(), 'ibean', project.version.toString())
+
+    pom {
+        name = 'Coliper IBean'
+        description = 'Java library used to define beans as interfaces.'
+        inceptionYear = '2017'
+        url = 'https://coliper.github.io/ibean'
 
         licenses {
-          license {
-            name 'The Apache License, Version 2.0'
-            url 'http://www.apache.org/licenses/LICENSE-2.0.txt'
-          }
+            license {
+                name = 'The Apache License, Version 2.0'
+                url = 'https://www.apache.org/licenses/LICENSE-2.0.txt'
+                distribution = 'repo'
+            }
         }
 
         developers {
-          developer {
-            id 'alex'
-            name 'Alexander Einhaeuser'
-            email 'alex@coliper.org'
-          }
+            developer {
+                id = 'alex'
+                name = 'Alexander Einhaeuser'
+                email = 'alex@coliper.org'
+            }
         }
-      }
+
+        scm {
+            url = 'https://github.com/coliper/ibean'
+            connection = 'scm:git:https://github.com/coliper/ibean.git'
+            developerConnection = 'scm:git:ssh://git@github.com/coliper/ibean.git'
+        }
     }
-  }
 }
+
+// Signing is mandatory for uploads to Maven Central only. Local installs
+// (publishToMavenLocal) work without a signing key, they are signed if a key is configured.
+signing {
+    required = { gradle.taskGraph.allTasks.any { it.name.contains('MavenCentral') } }
+}
+

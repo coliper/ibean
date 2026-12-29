@@ -15,10 +15,10 @@
 package org.coliper.ibean.extension;
 
 /**
- * Extension interface that supports with on-the-fly creation of nested IBeans.
- * Beans of this type act as a {@link LazyInitChild} as well as a
- * {@link LazyInitParent}. See {@link LazyInitChild} for a description and
- * comparison of the lazy loading extension interfaces.
+ * Extension interface for the automatic creation of nested beans. Combines
+ * {@link LazyInitParent} and {@link LazyInitChild} and is the simplest choice
+ * if there is no need to distinguish between them. See {@link LazyInitChild}
+ * for a description and an example.
  * 
  * @author alex@coliper.org
  */

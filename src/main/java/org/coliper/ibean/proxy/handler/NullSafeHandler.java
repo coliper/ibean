@@ -18,9 +18,11 @@ import org.coliper.ibean.IBeanFactory;
 import org.coliper.ibean.IBeanFieldMetaInfo;
 import org.coliper.ibean.extension.NullSafe;
 import org.coliper.ibean.extension.NullSafetyException;
-import org.coliper.ibean.proxy.ExtensionHandler;
-import org.coliper.ibean.proxy.ExtensionSupport;
-import org.coliper.ibean.proxy.IBeanContext;
+import org.coliper.ibean.extension.custom.ExtensionHandler;
+import org.coliper.ibean.extension.custom.ExtensionSupport;
+import org.coliper.ibean.extension.custom.IBeanContext;
+import org.coliper.ibean.extension.custom.IBeanFieldAccess;
+import org.coliper.ibean.extension.custom.StatelessExtensionHandler;
 import org.coliper.ibean.proxy.ProxyIBeanFactory;
 
 /**
@@ -36,19 +38,19 @@ public class NullSafeHandler extends StatelessExtensionHandler {
      * configuring extension handlers in {@link IBeanFactory}s, for example in
      * {@link ProxyIBeanFactory.Builder#withInterfaceSupport(ExtensionSupport)}.
      */
-    public static final ExtensionSupport SUPPORT =
-            new ExtensionSupport(NullSafe.class, NullSafeHandler.class, false/* stateful */);
+    public static final ExtensionSupport SUPPORT = new ExtensionSupport(NullSafe.class,
+            NullSafeHandler.class);
 
     /*
      * (non-Javadoc)
      * 
-     * @see org.coliper.ibean.proxy.handler.StatelessExtendedInterfaceHandler#
-     * interceptGetterCall(org.coliper.ibean.proxy.IBeanContext,
+     * @see org.coliper.ibean.extension.custom.ExtensionHandler#
+     * interceptGetterCall(org.coliper.ibean.extension.custom.IBeanContext,
      * org.coliper.ibean.IBeanFieldMetaInfo, java.lang.Object)
      */
     @Override
     public Object interceptGetterCall(IBeanContext<?> context, IBeanFieldMetaInfo fieldMeta,
-            Object returnValue, Object proxyInstance) {
+            IBeanFieldAccess bean, Object returnValue, Object beanInstance) {
         if (returnValue == null) {
             throw new NullSafetyException(fieldMeta.fieldName());
         }

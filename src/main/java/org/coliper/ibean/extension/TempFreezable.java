@@ -15,13 +15,30 @@
 package org.coliper.ibean.extension;
 
 /**
- * Extension of the {@link Freezable} interface that gives the possibility to
- * change a bean from an immutable (frozen) state back to a mutable state.<br>
- * Could for example used to freeze beans only for usage in certain portions of
- * the code where they are not supposed to be modified.
- * 
+ * {@link Freezable} that can be made mutable again with {@link #unfreeze()}.
+ * Can for example be used to protect a bean only while it is passed through
+ * parts of the code that must not change it:
+ *
+ * <pre>
+ * <code>
+ * settings.freeze();
+ * validator.validate(settings);    // cannot modify settings
+ * settings.unfreeze();
+ * settings.setTimeout(10);         // fine
+ * </code>
+ * </pre>
+ *
+ * @param <T>
+ *            the bean type
  * @author alex@coliper.org
  */
 public interface TempFreezable<T> extends Freezable<T> {
+    /**
+     * Makes a frozen bean mutable again. Calling it on a bean that is not
+     * frozen has no effect.
+     *
+     * @return this bean, for chaining with setter calls in
+     *         {@link org.coliper.ibean.beanstyle.FluentBeanStyle}
+     */
     T unfreeze();
 }

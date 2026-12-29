@@ -1,7 +1,7 @@
-
 signing.keyId=
 signing.password=
 signing.secretKeyRingFile=
 
-ossrhUsername=
-ossrhPassword=
+mavenCentralUsername=
+mavenCentralPassword=
+

@@ -20,4 +20,7 @@ gradle.properties
 # Virtual Studio Code
 .vscode
 /bin/
-.code-workspace
+*.code-workspace
+
+# agents
+.claude/settings.local.json

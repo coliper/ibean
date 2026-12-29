@@ -22,10 +22,11 @@ import org.apache.commons.lang3.ClassUtils;
 import org.coliper.ibean.IBeanFactory;
 import org.coliper.ibean.IBeanFieldMetaInfo;
 import org.coliper.ibean.extension.Jackson2Support;
-import org.coliper.ibean.proxy.ExtensionHandler;
-import org.coliper.ibean.proxy.ExtensionSupport;
-import org.coliper.ibean.proxy.IBeanContext;
-import org.coliper.ibean.proxy.IBeanFieldAccess;
+import org.coliper.ibean.extension.custom.ExtensionHandler;
+import org.coliper.ibean.extension.custom.ExtensionSupport;
+import org.coliper.ibean.extension.custom.IBeanContext;
+import org.coliper.ibean.extension.custom.IBeanFieldAccess;
+import org.coliper.ibean.extension.custom.StatelessExtensionHandler;
 import org.coliper.ibean.proxy.ProxyIBeanFactory;
 import org.coliper.ibean.util.ReflectionUtil;
 
@@ -33,6 +34,7 @@ import com.fasterxml.jackson.core.JsonGenerator;
 import com.fasterxml.jackson.core.JsonParseException;
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.JsonToken;
+import com.fasterxml.jackson.core.type.WritableTypeId;
 import com.fasterxml.jackson.databind.DeserializationContext;
 import com.fasterxml.jackson.databind.SerializerProvider;
 import com.fasterxml.jackson.databind.jsontype.TypeSerializer;
@@ -52,43 +54,33 @@ public class Jackson2SupportHandler extends StatelessExtensionHandler {
      * {@link ProxyIBeanFactory.Builder#withInterfaceSupport(ExtensionSupport)}.
      */
     public static final ExtensionSupport SUPPORT = new ExtensionSupport(Jackson2Support.class,
-            Jackson2SupportHandler.class, false/* stateful */);
+            Jackson2SupportHandler.class);
 
-    private static final Method READ_FROM_JSON_PARSER_METHOD =
-            ReflectionUtil.lookupInterfaceMethod(Jackson2Support.class, (Jackson2Support s) -> {
-                s.readFromJsonParser(null, null);
-            });
-    private static final Method SERIALIZE_METHOD =
-            ReflectionUtil.lookupInterfaceMethod(Jackson2Support.class, (Jackson2Support s) -> {
-                try {
-                    s.serialize(null, null);
-                } catch (IOException willNotHappen) {
-                }
-            });
+    private static final Method READ_PROPERTY_VALUE_FROM_JSON_PARSER_METHOD =
+            ReflectionUtil.lookupFailableInterfaceMethod(Jackson2Support.class,
+                    s -> s.readPropertyValueFromJsonParser(null, null, null));
+    private static final Method SERIALIZE_METHOD = ReflectionUtil
+            .lookupFailableInterfaceMethod(Jackson2Support.class, s -> s.serialize(null, null));
     private static final Method SERIALIZE_WITH_TYPE_METHOD =
-            ReflectionUtil.lookupInterfaceMethod(Jackson2Support.class, (Jackson2Support s) -> {
-                try {
-                    s.serializeWithType(null, null, null);
-                } catch (IOException willNotHappen) {
-                }
-            });
+            ReflectionUtil.lookupFailableInterfaceMethod(Jackson2Support.class,
+                    s -> s.serializeWithType(null, null, null));
 
     /*
      * (non-Javadoc)
      * 
-     * @see org.coliper.ibean.proxy.handler.StatelessExtensionHandler#
-     * handleExtendedInterfaceCall(org.coliper.ibean.proxy.IBeanContext,
-     * org.coliper.ibean.proxy.IBeanFieldAccess, java.lang.Object,
+     * @see org.coliper.ibean.extension.custom.StatelessExtensionHandler#
+     * handleExtendedInterfaceCall(org.coliper.ibean.extension.custom.IBeanContext,
+     * org.coliper.ibean.extension.custom.IBeanFieldAccess, java.lang.Object,
      * java.lang.reflect.Method, java.lang.Object[])
      */
     @Override
     public Object handleExtendedInterfaceCall(IBeanContext<?> context, IBeanFieldAccess bean,
-            Object proxyInstance, Method method, Object[] params) throws Throwable {
-        if (READ_FROM_JSON_PARSER_METHOD.equals(method)) {
+            Object beanInstance, Method method, Object[] params) throws Throwable {
+        if (READ_PROPERTY_VALUE_FROM_JSON_PARSER_METHOD.equals(method)) {
             Objects.requireNonNull(params, "params");
-            Preconditions.checkArgument(params.length == 2);
-            this.readFromJsonParser((JsonParser) params[0], (DeserializationContext) params[1],
-                    context, bean);
+            Preconditions.checkArgument(params.length == 3);
+            this.readPropertyValueFromJsonParser((String) params[0], (JsonParser) params[1],
+                    (DeserializationContext) params[2], context, bean);
         } else if (SERIALIZE_METHOD.equals(method)) {
             Objects.requireNonNull(params, "params");
             Preconditions.checkArgument(params.length == 2);
@@ -98,7 +90,7 @@ public class Jackson2SupportHandler extends StatelessExtensionHandler {
             Objects.requireNonNull(params, "params");
             Preconditions.checkArgument(params.length == 3);
             this.serializeWithType((JsonGenerator) params[0], (SerializerProvider) params[1],
-                    (TypeSerializer) params[2], proxyInstance, context, bean);
+                    (TypeSerializer) params[2], beanInstance, context, bean);
         } else {
             throw new IllegalStateException("unexpected method call " + method);
         }
@@ -116,16 +108,27 @@ public class Jackson2SupportHandler extends StatelessExtensionHandler {
         }
     }
 
+    private void readPropertyValueFromJsonParser(String propertyName, JsonParser parser,
+            DeserializationContext ctxt, IBeanContext<?> context, IBeanFieldAccess bean)
+            throws IOException {
+        final IBeanFieldMetaInfo meta =
+                context.metaInfo().findFieldMetaWithFieldName(propertyName)
+                        .orElseThrow(() -> new JsonParseException(parser,
+                                "unknown property " + propertyName + " for type "
+                                        + context.metaInfo().beanType()));
+        final Object value = this.readFieldValue(parser, ctxt, meta.fieldType());
+        bean.setFieldValue(meta, value);
+    }
+
     private void readField(JsonParser parser, DeserializationContext ctxt, IBeanContext<?> context,
             IBeanFieldAccess bean) throws IOException, JsonParseException {
-        String fieldName = parser.getCurrentName();
+        String fieldName = parser.currentName();
         parser.nextToken();
         final IBeanFieldMetaInfo meta =
                 context.metaInfo().findFieldMetaWithFieldName(fieldName)
-                        .orElseThrow(() -> new JsonParseException(
+                        .orElseThrow(() -> new JsonParseException(parser,
                                 "unknown property " + fieldName + " for type "
-                                        + context.metaInfo().beanType(),
-                                parser.getCurrentLocation()));
+                                        + context.metaInfo().beanType()));
         final Object value = this.readFieldValue(parser, ctxt, meta.fieldType());
         bean.setFieldValue(meta, value);
     }
@@ -172,12 +175,20 @@ public class Jackson2SupportHandler extends StatelessExtensionHandler {
         throw new RuntimeException("unexpected type " + fieldType);
     }
 
+    /*
+     * The type id is derived from the bean interface, not from the class of the
+     * proxy instance. With START_OBJECT as shape the type prefix starts the JSON
+     * object (and writes the type id if needed) and the type suffix ends it.
+     */
     private void serializeWithType(JsonGenerator gen, SerializerProvider serializers,
-            TypeSerializer typeSer, Object proxyInstance, IBeanContext<?> context,
+            TypeSerializer typeSer, Object beanInstance, IBeanContext<?> context,
             IBeanFieldAccess bean) throws IOException {
-        typeSer.writeTypePrefixForObject(proxyInstance, gen, context.metaInfo().beanType());
-        this.serialize(gen, serializers, context, bean);
-        typeSer.writeTypeSuffixForObject(proxyInstance, gen);
+        final String id = typeSer.getTypeIdResolver().idFromValueAndType(null,
+                context.metaInfo().beanType());
+        final WritableTypeId typeId = typeSer.writeTypePrefix(gen,
+                typeSer.typeId(beanInstance, JsonToken.START_OBJECT, id));
+        this.serializeFields(gen, serializers, context, bean);
+        typeSer.writeTypeSuffix(gen, typeId);
     }
 
     private void serialize(JsonGenerator gen, SerializerProvider serializers,

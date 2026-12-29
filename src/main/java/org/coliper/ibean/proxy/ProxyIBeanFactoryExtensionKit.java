@@ -22,6 +22,8 @@ import java.util.Optional;
 import java.util.Set;
 
 import org.coliper.ibean.IBeanTypeMetaInfo;
+import org.coliper.ibean.extension.custom.ExtensionHandler;
+import org.coliper.ibean.extension.custom.ExtensionSupport;
 
 import com.google.common.collect.ImmutableList;
 
@@ -72,8 +74,8 @@ class ProxyIBeanFactoryExtensionKit {
 
     private static ExtensionHandler createHandler(ExtensionSupport support) {
         try {
-            return support.handlerType().newInstance();
-        } catch (InstantiationException | IllegalAccessException e) {
+            return support.handlerType().getDeclaredConstructor().newInstance();
+        } catch (ReflectiveOperationException e) {
             // unexpected as this was already checked when creating the support
             // instance
             throw new IllegalStateException(e);

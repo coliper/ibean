@@ -22,9 +22,10 @@ import org.coliper.ibean.IBeanTypeMetaInfo;
 import org.coliper.ibean.extension.BeanFrozenException;
 import org.coliper.ibean.extension.Freezable;
 import org.coliper.ibean.extension.TempFreezable;
-import org.coliper.ibean.proxy.ExtensionHandler;
-import org.coliper.ibean.proxy.ExtensionSupport;
-import org.coliper.ibean.proxy.IBeanContext;
+import org.coliper.ibean.extension.custom.ExtensionHandler;
+import org.coliper.ibean.extension.custom.ExtensionSupport;
+import org.coliper.ibean.extension.custom.IBeanContext;
+import org.coliper.ibean.extension.custom.StatefulExtensionHandler;
 import org.coliper.ibean.proxy.ProxyIBeanFactory;
 
 /**
@@ -40,28 +41,28 @@ public class FreezableHandler extends StatefulExtensionHandler implements TempFr
      * {@link ProxyIBeanFactory.Builder#withInterfaceSupport(ExtensionSupport)}.
      */
     public static final ExtensionSupport SUPPORT = new ExtensionSupport(TempFreezable.class,
-            FreezableHandler.class, true/* stateful */);
+            FreezableHandler.class);
 
     private boolean frozen = false;
-    private Object proxyInstance = null;
+    private Object beanInstance = null;
 
     @Override
-    public void onInitStateful(Object proxyInstance, IBeanTypeMetaInfo<?> metaInfo,
+    public void onInitStateful(Object beanInstance, IBeanTypeMetaInfo<?> metaInfo,
             IBeanFactory unused) {
-        requireNonNull(proxyInstance, "proxyInstance");
-        this.proxyInstance = proxyInstance;
+        requireNonNull(beanInstance, "beanInstance");
+        this.beanInstance = beanInstance;
     }
 
     /*
      * (non-Javadoc)
      * 
-     * @see org.coliper.ibean.proxy.handler.StatefulExtendedInterfaceHandler#
-     * interceptSetterCall(org.coliper.ibean.proxy.IBeanContext,
+     * @see org.coliper.ibean.extension.custom.ExtensionHandler#
+     * interceptSetterCall(org.coliper.ibean.extension.custom.IBeanContext,
      * org.coliper.ibean.IBeanFieldMetaInfo, java.lang.Object)
      */
     @Override
     public Object interceptSetterCall(IBeanContext<?> context, IBeanFieldMetaInfo fieldMeta,
-            Object newValue, Object proxyInstance) {
+            Object newValue, Object beanInstance) {
         if (this.frozen) {
             throw new BeanFrozenException();
         }
@@ -76,7 +77,7 @@ public class FreezableHandler extends StatefulExtensionHandler implements TempFr
     @Override
     public Object freeze() {
         this.frozen = true;
-        return this.proxyInstance;
+        return this.beanInstance;
     }
 
     /*
@@ -97,7 +98,7 @@ public class FreezableHandler extends StatefulExtensionHandler implements TempFr
     @Override
     public Object unfreeze() {
         this.frozen = false;
-        return this.proxyInstance;
+        return this.beanInstance;
     }
 
 }

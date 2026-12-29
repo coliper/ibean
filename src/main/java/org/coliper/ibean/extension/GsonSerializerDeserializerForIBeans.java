@@ -29,39 +29,29 @@ import com.google.gson.JsonSerializationContext;
 import com.google.gson.JsonSerializer;
 
 /**
- * JSON serializer/deserializer used with {@link Gson} to convert IBeans with
- * extension interface {@link GsonSupport} from and to JSON.
- * 
- * Three prerequisites need to be fulfilled so that an IBean can be converted to
- * and from JSON with Gson:
+ * Gson serializer and deserializer that converts beans from and to JSON.
+ * Prerequisites:
  * <ul>
- * <li>Gson version 2.4 or higher must be found on the classpath.</li>
- * <li>IBean must implement extension interface {@link GsonSupport}.</li>
- * <li>Gson used for convertion needs to have
- * {@link GsonSerializerDeserializerForIBeans} added to its configuration.</li>
- * </ul>
- * <p>
- * Following code snippets show an example usage:<br>
- * 
+ * <li>Gson ({@code com.google.code.gson:gson}) must be on the classpath.</li>
+ * <li>The bean interface must extend {@link GsonSupport}.</li>
+ * <li>The {@link Gson} instance needs to have this class registered as type
+ * hierarchy adapter for {@link GsonSupport}, so that it applies to all bean
+ * interfaces:
+ *
  * <pre>
  * <code>
- *    IBeanFactory factory = null;
+ * Gson gson = new GsonBuilder()
+ *         .registerTypeHierarchyAdapter(GsonSupport.class,
+ *                 new GsonSerializerDeserializerForIBeans())
+ *         .create();
  *
- *    // Create a Gson JSON converter with IBean serializer/deserializer configured
- *    final Gson gson = new GsonBuilder().registerTypeHierarchyAdapter(GsonSupport.class,
- *            new GsonSerializerDeserializerForIBeans(factory)).create();
- *    
- *    // BeanType must extend interface GsonSupport
- *    BeanType someBean = factory.create(BeanType.class);
- *    
- *    // Serialize and deserialize IBean
- *    String json = gson.toJson(someBean);
- *    BeanType deserializedBean = gson.fromJson(json, BeanType.class);
+ * String json = gson.toJson(person);
+ * Person copy = gson.fromJson(json, Person.class);
  * </code>
- * </pre>
- * 
- * @author alex@coliper.org
+ * </pre></li>
+ * </ul>
  *
+ * @author alex@coliper.org
  */
 public class GsonSerializerDeserializerForIBeans
         implements JsonSerializer<GsonSupport>, JsonDeserializer<GsonSupport> {
@@ -69,24 +59,20 @@ public class GsonSerializerDeserializerForIBeans
     private final IBeanFactory iBeanFactory;
 
     /**
-     * Creates a new {@code GsonSerializerDeserializerForIBeans} with no
-     * {@link IBeanFactory} preset. In this case default factory in
-     * {@link IBean} will be used for creation of new IBeans during
-     * deserializaion.
+     * Creates an adapter that creates beans during deserialization with
+     * {@link IBean#newOf(Class)}.
      */
     public GsonSerializerDeserializerForIBeans() {
         this(null);
     }
 
     /**
-     * Creates a new {@code GsonSerializerDeserializerForIBeans} with a given
-     * {@link IBeanFactory} preset. In this case the provided factory will be
-     * used for creation of new IBeans during deserializaion.
-     * 
+     * Creates an adapter that creates beans during deserialization with the
+     * given factory.
+     *
      * @param iBeanFactory
-     *            the factory to use by the deserializer to create new IBeans.
-     *            If <code>null</code> default factory in {@link IBean} will be
-     *            used for creation of new IBeans during deserializaion.
+     *            the factory used for creating beans; if {@code null}
+     *            {@link IBean#newOf(Class)} is used
      */
     public GsonSerializerDeserializerForIBeans(IBeanFactory iBeanFactory) {
         this.iBeanFactory = iBeanFactory;
