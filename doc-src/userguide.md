@@ -8,6 +8,7 @@
 1. [Recommended Usage](#recommended-usage)
 1. [Behaviour of Object Methods](#behaviour-of-object-methods)
 1. [Bean Styles](#bean-styles)
+1. [Wither Methods](#wither-methods)
 1. [Extension Interfaces](#extension-interfaces)
 1. [JSON Support](#json-support)
 1. [Custom Extension Interfaces](#custom-extension-interfaces)
@@ -125,6 +126,10 @@ boolean isActive();
 void setActive(boolean active);
 ```
 
+In addition to the setter, or instead of it, a property can have a *wither* like
+`Person withName(String name)`, which returns a changed copy of the bean. See
+[Wither Methods](#wither-methods).
+
 Properties can have any type: primitives, wrapper types, `String`, dates, collections, other
 beans and so on. A new bean has all properties set to their Java defaults: `null` for objects,
 `0` for numbers and `false` for `boolean`.
@@ -133,17 +138,17 @@ beans and so on. A new bean has all properties set to their Java defaults: `null
 
 A bean interface is valid if
 
-* every abstract method is either a getter, a setter, or a method of an
-  [extension interface](#extension-interfaces),
-* every getter has a matching setter and vice versa,
-* getter and setter of a property use exactly the same type. For example a `long` getter does
+* every abstract method is either a getter, a setter, a [wither](#wither-methods), or a method of
+  an [extension interface](#extension-interfaces),
+* every getter has a matching setter or wither, and every setter and wither has a matching getter,
+* getter, setter and wither of a property use exactly the same type. For example a `long` getter does
   not match an `int` setter, and a `boolean` getter does not match a `Boolean` setter.
 
 Invalid interfaces are rejected with an `InvalidIBeanTypeException` when you create a bean:
 
 ```Java
 public interface Incomplete {
-    String getName();              // no setter: invalid
+    String getName();              // no setter or wither: invalid
 }
 
 public interface Mismatch {
@@ -207,9 +212,9 @@ special names, `_equals` and `_hashCode`, customize `equals()` and `hashCode()`,
 ### Read-Only Views
 
 Getters and setters do not need to be declared in the same interface. Only the interface you
-pass to `IBean.newOf()` must contain complete getter/setter pairs. This allows you to put the
-setters into a nested `Builder` interface and to pass only the read-only interface to the
-rest of your code:
+pass to `IBean.newOf()` must be complete, with a setter or wither for each getter. This allows
+you to put the setters into a nested `Builder` interface and to pass only the read-only
+interface to the rest of your code:
 
 ```Java
 public interface Address {
@@ -468,6 +473,191 @@ it, together with a matching code generator, to `withBeanStyleCustom(...)`. See 
 documentation of `BeanStyle` for details.
 
 
+## Wither Methods
+
+A *wither* is a method that returns a **copy of the bean with one property changed**. The bean
+itself stays as it is. To get a wither, declare a method named `with` plus the property name.
+*IBean* implements it automatically:
+
+```Java
+public interface Person {
+    String getName();
+    void setName(String name);
+    Person withName(String name);
+
+    LocalDate getDateOfBirth();
+    void setDateOfBirth(LocalDate dateOfBirth);
+    Person withDateOfBirth(LocalDate dateOfBirth);
+}
+
+Person john = IBean.newOf(Person.class);
+john.setName("John");
+john.setDateOfBirth(LocalDate.of(1977, 1, 1));
+
+Person paul = john.withName("Paul");
+paul.getName();           // "Paul"
+paul.getDateOfBirth();    // 1977-01-01, copied from john
+john.getName();           // still "John"
+```
+
+Withers are not a [bean style](#bean-styles) of their own. They work with every bean style and
+every factory, and they need neither configuration nor an extension interface. You decide for
+each property whether you want a wither.
+
+### Why Withers?
+
+Immutable objects are easy to reason about: they can be shared between different parts of the
+code and between threads, and nobody can change them unexpectedly. But programs still need
+slightly changed variants of existing values. Without withers you have to create a new object
+and copy all other values by hand, which is tedious and easily goes wrong when a property is
+added later.
+
+Withers solve this and are an established pattern in Java:
+
+* The date and time classes of the JDK use them, for example `date.withYear(2025)`. The
+  [Java Tutorials][_JavaTimeNaming] describe `with` as the immutable equivalent of a setter.
+* [Lombok][_LombokWith] (`@With`) and [Immutables][_ImmutablesCopy] generate them.
+* For records, [JEP 468][_JEP468] proposes a `with` expression, because hand-written withers
+  are boilerplate code. It is not part of any Java release yet. The OpenJDK design note
+  [Beyond Records][_BeyondRecords] explains why it is on hold: the feature is meant to work
+  for suitable classes as well, not only for records. A good overview with examples is
+  [Withers in Java][_HappyCodersWithers] on HappyCoders.
+
+With *IBean* you only declare the method, there is no code to write or to generate.
+
+### Declaring Withers
+
+A wither
+
+* is named `with` plus the property name with its first letter in upper case, in all bean
+  styles: `withName` for the property `name`,
+* has exactly one parameter of the property type. If the getter returns `Optional<T>`, the
+  wither takes the plain value `T`, just like the setter,
+* returns the bean interface or one of its super interfaces.
+
+A property needs a getter and **a setter, a wither, or both**:
+
+| Declared methods | Property can be changed |
+|---|---|
+| getter and setter | in the bean itself |
+| getter and wither | only by creating a changed copy |
+| getter, setter and wither | both ways |
+
+A wither without a matching getter, or with a different type than the getter, is rejected with
+an `InvalidIBeanTypeException`.
+
+In the fluent bean style a wither looks like this:
+
+```Java
+public interface Person {
+    String name();
+    Person name(String name);        // setter: changes this bean and returns it
+    Person withName(String name);    // wither: returns a changed copy
+}
+```
+
+Note the difference: both methods return a `Person`, but only the wither leaves the original
+untouched. If a fluent bean has a property that is itself called `withName`, that is, if there is
+a getter `withName()`, then `withName(String)` is the setter of that property and not a wither.
+
+Some other libraries use the prefix `with` for setters that change the object and return
+`this`. In *IBean* a method recognized as a wither **never changes the bean** it is called on.
+
+### Immutable Beans with Withers
+
+If you declare withers *instead of* setters, the bean is immutable:
+
+```Java
+public interface Address {
+    String getStreet();
+    Address withStreet(String street);
+
+    String getCity();
+    Address withCity(String city);
+}
+
+Address address = IBean.newOf(Address.class)    // all properties are null
+        .withStreet("Main Street 1")
+        .withCity("Springfield");
+Address moved = address.withCity("Shelbyville");    // address is still in Springfield
+```
+
+Withers also combine well with a nested `Builder` interface (see
+[Read-Only Views](#read-only-views)). The setters of the builder are used once to create the bean,
+the withers of the read-only interface create changed copies later:
+
+```Java
+public interface Address {
+    String getStreet();
+    Address withStreet(String street);
+
+    String getCity();
+    Address withCity(String city);
+
+    public static interface Builder extends Address {
+        void setStreet(String s);
+        void setCity(String c);
+    }
+}
+```
+
+The copy always has the same type as the original. Here a copy of a bean created with
+`IBean.newOf(Address.Builder.class)` is an `Address.Builder` as well, returned as `Address`.
+
+### What Exactly Is Copied
+
+Calling `bean.withName(value)` has the same effect as creating a shallow copy, like `clone()` of
+[`CloneableBean`](#cloneablebean) does, and then calling the setter of `name` on the copy. The bean
+does not need to extend `CloneableBean` or declare a setter for this. In detail:
+
+* **The copy is flat.** All other property values are shared with the original, not copied. If a
+  property holds a mutable object like an `ArrayList`, changes of the list are visible in
+  both beans. Prefer immutable values (like `List.of()`) in beans that you use with withers.
+* **There is always a new bean**, even if the new value equals the old one.
+* **Extension interfaces start in their initial state**, as for any clone. So withers can be
+  called on a [frozen](#freezable-and-tempfreezable) bean, and the copy is not frozen.
+* **The new value is treated like in a setter call.** With
+  [`ModificationAware`](#modificationaware-and-modificationawareext) the changed property, and
+  only this one, is marked as modified in the copy. Handlers of
+  [custom extension interfaces](#custom-extension-interfaces) can check or convert the value as
+  they do for setters.
+
+### Changing Several Properties
+
+Wither calls can be chained. Each call creates a new bean:
+
+```Java
+Person other = john.withName("Paul").withDateOfBirth(LocalDate.of(1942, 6, 18));
+```
+
+This is fine in most cases, as beans are small objects. There are two situations where another way
+is better:
+
+* **Many changes at once:** use `clone()` of [`CloneableBean`](#cloneablebean) and call the setters
+  on the copy. This creates only one new bean.
+* **Properties that depend on each other**, like the start and the end of a period: after the
+  first wither call the intermediate copy may be inconsistent. Add a default method that changes
+  them together. Default methods are never treated as withers, even if their name starts with
+  `with`:
+
+  ```Java
+  public interface Period extends CloneableBean<Period> {
+      LocalDate getStart();
+      void setStart(LocalDate start);
+
+      LocalDate getEnd();
+      void setEnd(LocalDate end);
+
+      default Period withRange(LocalDate start, LocalDate end) {
+          Period copy = clone();
+          copy.setStart(start);
+          copy.setEnd(end);
+          return copy;
+      }
+  }
+  ```
+
+
 ## Extension Interfaces
 
 Extension interfaces add features to a bean. You enable them simply by extending them in your
@@ -697,6 +887,9 @@ Clones are handy for creating modified copies of beans that are otherwise used r
 ```Java
 Person renamed = person.clone().firstName("John Winston");
 ```
+
+To change just one property, a [wither](#wither-methods) is shorter and does not need
+`CloneableBean`.
 
 
 ## JSON Support
@@ -1083,6 +1276,12 @@ boilerplate code for value objects:
 [_JodaBeanFramework]: https://www.joda.org/joda-beans/
 [_JacksonFramework]: https://github.com/FasterXML/jackson
 [_GsonFramework]: https://github.com/google/gson
+[_JavaTimeNaming]: https://docs.oracle.com/javase/tutorial/datetime/overview/naming.html
+[_LombokWith]: https://projectlombok.org/features/With
+[_ImmutablesCopy]: https://immutables.github.io/immutable.html#copy-methods
+[_JEP468]: https://openjdk.org/jeps/468
+[_BeyondRecords]: https://openjdk.org/projects/amber/design-notes/beyond-records
+[_HappyCodersWithers]: https://www.happycoders.eu/java/withers-derived-record-creation/
 [_JavaBeansSpec]: https://www.oracle.com/java/technologies/javase/javabeans-spec.html
 [_ToStringStyle]: https://commons.apache.org/proper/commons-lang/apidocs/org/apache/commons/lang3/builder/ToStringStyle.html
 [_PkgExtensionAPI]: $javadoc.url$/org/coliper/ibean/extension/package-summary.html
