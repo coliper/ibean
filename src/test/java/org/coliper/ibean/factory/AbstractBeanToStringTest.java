@@ -7,6 +7,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
+import java.util.Date;
+import java.util.regex.Pattern;
+
 import org.apache.commons.lang3.builder.ToStringStyle;
 import org.coliper.ibean.EmptyBean;
 import org.coliper.ibean.IBeanFactory;
@@ -20,6 +23,9 @@ import org.coliper.ibean.proxy.ProxyIBeanFactory;
 import org.junit.Test;
 
 public abstract class AbstractBeanToStringTest extends AbstractFactoryTest {
+
+    // Date.toString() depends on the default time zone
+    private static final String EPOCH_DATE_REGEX = Pattern.quote(new Date(0L).toString());
 
     @Test
     public void testEmptyBean() {
@@ -48,7 +54,7 @@ public abstract class AbstractBeanToStringTest extends AbstractFactoryTest {
         //@formatter:off
         expected = "SampleBeanClassic\\["
                 + "booleanPrimitive=true,"
-                + "date=Thu Jan 01 01:00:00 CET 1970,"
+                + "date=" + EPOCH_DATE_REGEX + ","
                 + "intObject=2147483647,"
                 + "self=org.coliper.ibean.SampleBeanClassicImpl@[0-9a-z]+,"
                 + "string=dummy 2134452\\]";
@@ -76,7 +82,7 @@ public abstract class AbstractBeanToStringTest extends AbstractFactoryTest {
         //@formatter:off
         expected = "SampleBeanFluent\\["
                 + "booleanPrimitive=true,"
-                + "date=Thu Jan 01 01:00:00 CET 1970,"
+                + "date=" + EPOCH_DATE_REGEX + ","
                 + "intObject=2147483647,"
                 + "self=org.coliper.ibean.SampleBeanFluentImpl@[0-9a-z]+,"
                 + "string=dummy 2134452\\]";
@@ -141,7 +147,7 @@ public abstract class AbstractBeanToStringTest extends AbstractFactoryTest {
         //@formatter:off
         expected = "org.coliper.ibean.SampleBeanClassic@[0-9a-f]+\\[" + NL +
                 "  booleanPrimitive=true" + NL +
-                "  date=Thu Jan 01 01:00:00 CET 1970" + NL +
+                "  date=" + EPOCH_DATE_REGEX + NL +
                 "  intObject=2147483647" + NL +
                 "  self=org.coliper.ibean.SampleBeanClassicImpl@[0-9a-f]+" + NL +
                 "  string=dummy 2134452" + NL + 
