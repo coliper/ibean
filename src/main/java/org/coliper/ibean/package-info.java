@@ -51,6 +51,11 @@
  *     {@code Optional} getters and with fluent, chainable setters
  *     (package {@link org.coliper.ibean.beanstyle}).</dd>
  *
+ * <dt>Withers</dt>
+ * <dd>Methods like {@code Person withName(String name)} return a copy of the bean with one
+ *     changed property. They work with all bean styles, in addition to setters or instead of
+ *     them. See {@link org.coliper.ibean.IBeanFactory} for the rules.</dd>
+ *
  * <dt>Additional behavior</dt>
  * <dd>Extension interfaces add features like immutability, change tracking, completeness
  *     checks, cloning or JSON support to a bean. They are enabled by extending them in the

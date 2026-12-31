@@ -40,10 +40,10 @@ import org.coliper.ibean.proxy.ProxyIBeanFactory;
  *
  * A factory can create beans of an interface that follows these rules:
  * <ul>
- * <li>Every abstract method is either a getter, a setter or a method of an
+ * <li>Every abstract method is either a getter, a setter, a wither or a method of an
  *     extension interface that is supported by the factory. Default and static
  *     methods are ignored, so they can be used for additional logic, but they
- *     can not implement getters or setters.</li>
+ *     can not implement getters, setters or withers.</li>
  * <li>A getter and a setter for the same name define a property. For each
  *     setter a getter must exist and vice versa. In this example
  *     {@code firstName} and {@code dateOfBirth} are the properties:
@@ -58,10 +58,19 @@ import org.coliper.ibean.proxy.ProxyIBeanFactory;
  *     }
  * </code>
  * </pre></li>
+ * <li>In addition to the setter or instead of it a property can have a
+ *     <em>wither</em>, in any bean style: a method named "with" plus the
+ *     capitalized property name, with one parameter of the property type,
+ *     returning the bean interface or one of its super interfaces. For example
+ *     {@code Person withFirstName(String s)}. It returns a shallow copy of the
+ *     bean with the new property value and never changes the bean itself. The
+ *     copy is a new bean with the initial state of all extension interfaces, so
+ *     for example the copy of a frozen bean is not frozen.</li>
  * <li>All methods of all super interfaces count, regardless of the level on
  *     which they are declared. So getters and setters can be declared in
  *     different interfaces, as long as the interface passed to
- *     {@link #create(Class)} contains complete pairs.</li>
+ *     {@link #create(Class)} contains a getter and a setter or wither for each
+ *     property.</li>
  * <li>Which methods are getters and setters and which types they must have is
  *     defined by the {@link BeanStyle} of the factory. All built-in bean styles
  *     require getter and setter of a property to use exactly the same type: a

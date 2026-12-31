@@ -64,7 +64,7 @@ to work with in other situations:
 | Setting values by name, step by step, or only some of them | only via a constructor with *all* values in fixed order | yes, also with fluent setters and builders |
 | Optional fields | no special support | `Optional` getters, completeness checks |
 | Inheritance between data types | records cannot extend other types | interfaces extend interfaces |
-| A modified copy of a value | call the constructor again with all values | `clone()` plus setters |
+| A modified copy of a value | call the constructor again with all values | declare a method `withName(...)` |
 | Immutability after initialization, change tracking, null checks | write it yourself | built-in extension interfaces |
 
 
@@ -102,6 +102,8 @@ and [Jackson][_JacksonFramework] are optional: add them to your build only if yo
   customizable, safe for cyclic references.
 * **[Bean styles][_UG_BeanStyles]:** the classic JavaBean style (`getName`/`setName`) or a
   fluent style (`name()`/`name(String)`) with chained setters and `Optional` getters.
+* **[Withers][_UG_Withers]:** methods like `withName(String)` that return a changed copy of the
+  bean, with any bean style and without writing code.
 * **[Extension interfaces][_UG_Extensions]:** `NullSafe`, `Freezable`, `TempFreezable`,
   `ModificationAware`, `Completable`, `LazyInit`, `CloneableBean` and more.
 * **[JSON support][_UG_Json]:** integration with [Jackson][_JacksonFramework] 3 and 2 and
@@ -145,6 +147,7 @@ declare interfaces, and the implementation is created at runtime. See the
 [_UG_BeanInterfaces]: $userguide.url$#defining-bean-interfaces
 [_UG_ObjectMethods]: $userguide.url$#behaviour-of-object-methods
 [_UG_BeanStyles]: $userguide.url$#bean-styles
+[_UG_Withers]: $userguide.url$#wither-methods
 [_UG_Extensions]: $userguide.url$#extension-interfaces
 [_UG_Json]: $userguide.url$#json-support
 [_UG_Similar]: $userguide.url$#similar-projects

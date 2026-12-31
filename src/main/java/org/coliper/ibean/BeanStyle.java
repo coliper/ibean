@@ -46,15 +46,21 @@ import org.coliper.ibean.proxy.BeanStyleHandler;
  * <ol>
  * <li>For each abstract method of the interface it calls
  * {@link #isGetterMethod(Method)} and {@link #isSetterMethod(Method)}. A method
- * that is neither a getter nor a setter makes the interface invalid.</li>
+ * that is neither a getter nor a setter, nor a wither (see below), makes the
+ * interface invalid.</li>
  * <li>For each getter and setter it derives the property name with
  * {@link #convertGetterNameToFieldName(String)} respectively
  * {@link #convertSetterNameToFieldName(String)}.</li>
  * <li>For each pair of getter and setter with the same property name it
  * determines the property type with
  * {@link #determineFieldTypeFromGetterAndSetter(Class, Method, Method)}, which
- * also checks that both methods fit together.</li>
+ * also checks that both methods fit together. For properties that have a
+ * wither but no setter, the wither is passed instead of the setter.</li>
  * </ol>
+ * Withers like {@code Person withName(String name)}, which return a changed
+ * copy of the bean, are the same in all bean styles, so a custom style does not
+ * need to consider them.
+ * <p>
  * A bean style can also change the runtime behavior of getters and setters.
  * {@link FluentBeanStyle} for example returns the bean from setters, and
  * getters returning {@code Optional} wrap the property value. Such behavior is
@@ -226,7 +232,7 @@ public abstract class BeanStyle {
      *            potential getter
      * @param setterMethod
      *            a method of the {@code beanType} that is proven to be a
-     *            potential setter
+     *            potential setter, or the wither if the field has no setter
      * @return the type of the bean field
      * @throws InvalidIBeanTypeException
      *             if either the type cannot be determined for any reason or if

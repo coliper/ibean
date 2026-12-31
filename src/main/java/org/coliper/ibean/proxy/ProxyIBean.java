@@ -314,9 +314,12 @@ class ProxyIBean<T> implements InvocationHandler, IBeanFieldAccess {
             checkState(args == null || args.length == 0);
             return this.handleGetter(proxy, meta);
         }
+        checkState(args != null && args.length == 1);
+        if (method.equals(meta.witherMethod())) {
+            return this.handleWither(meta, args[0]);
+        }
         // assuming we deal with a setter now
         checkState(method.equals(meta.setterMethod()));
-        checkState(args != null && args.length == 1);
         return this.handleSetter(proxy, meta, args[0]);
     }
 
@@ -336,14 +339,32 @@ class ProxyIBean<T> implements InvocationHandler, IBeanFieldAccess {
     }
 
     private Object handleSetter(Object proxy, IBeanFieldMetaInfo fieldMeta, Object newValue) {
-        Object modifiedValueByHandler = this.extendedInterfaceHandler
-                .interceptSetterCall(this.context, fieldMeta, newValue, proxy);
-        this.setFieldValue(fieldMeta, modifiedValueByHandler);
+        this.interceptAndSetFieldValue(proxy, fieldMeta, newValue);
         if (fieldMeta.setterMethod().getReturnType() != void.class) {
             return this.beanStyleHandler.createReturnValueForSetterCall(proxy,
                     fieldMeta.setterMethod(), newValue);
         }
         return null; // for void return type
+    }
+
+    private void interceptAndSetFieldValue(Object proxy, IBeanFieldMetaInfo fieldMeta,
+            Object newValue) {
+        Object modifiedValueByHandler = this.extendedInterfaceHandler
+                .interceptSetterCall(this.context, fieldMeta, newValue, proxy);
+        this.setFieldValue(fieldMeta, modifiedValueByHandler);
+    }
+
+    /*
+     * The field values are copied directly, so that extension handlers do not
+     * notice it. The copy has the initial extension state of a new bean. Only
+     * the new value is treated like in a setter call on the copy.
+     */
+    private Object handleWither(IBeanFieldMetaInfo fieldMeta, Object newValue) {
+        final Object copy = this.context.beanFactory().create(this.context.metaInfo().beanType());
+        final ProxyIBean<?> copyHandler = (ProxyIBean<?>) Proxy.getInvocationHandler(copy);
+        System.arraycopy(this.beanValues, 0, copyHandler.beanValues, 0, this.beanValues.length);
+        copyHandler.interceptAndSetFieldValue(copy, fieldMeta, newValue);
+        return copy;
     }
 
     /*

@@ -535,6 +535,21 @@ A wither
   wither takes the plain value `T`, just like the setter,
 * returns the bean interface or one of its super interfaces.
 
+If a super interface declares the wither, it can take the bean type as type parameter. Then the
+wither returns the right type in every bean interface:
+
+```Java
+public interface Tagged<T> {
+    String getTag();
+    T withTag(String tag);
+}
+
+public interface Document extends Tagged<Document> {
+}
+
+Document document = IBean.newOf(Document.class).withTag("draft");
+```
+
 A property needs a getter and **a setter, a wither, or both**:
 
 | Declared methods | Property can be changed |

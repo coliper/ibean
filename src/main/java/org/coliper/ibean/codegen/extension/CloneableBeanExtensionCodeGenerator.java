@@ -53,24 +53,11 @@ public class CloneableBeanExtensionCodeGenerator implements ExtensionCodeGenerat
         return ret;
     }
 
-    /*
-     * Clones are created with "new" instead of super.clone(): super.clone()
-     * would also copy the state of extension interfaces (like the frozen flag or
-     * the modification flags, the latter even as an array shared between clone
-     * and origin). A new instance has the initial extension state, as it is set
-     * up by field initializers. Bean properties are copied directly into the
-     * fields of the clone, so no setter logic of any extension is triggered.
-     */
     private MethodSpec createCloneMethod(IBeanTypeMetaInfo<?> beanMeta,
             BeanCodeElements beanCodeElements) {
         MethodSpec.Builder builder = JavaPoetUtil.methodSpecBuilderFromOverride(CLONE_METHOD);
         builder.returns(beanMeta.beanType());
-        addNewInstanceCode(builder, beanCodeElements);
-        for (IBeanFieldMetaInfo fieldMeta : beanMeta.fieldMetaInfos()) {
-            final String fieldName =
-                    beanCodeElements.fieldNameFromPropertyName(fieldMeta.fieldName());
-            builder.addStatement("clone.$L = this.$L", fieldName, fieldName);
-        }
+        builder.addCode(CommonCodeSnippets.createShallowCopyCode(beanMeta, beanCodeElements));
         builder.addStatement("return clone");
         return builder.build();
     }
@@ -89,7 +76,7 @@ public class CloneableBeanExtensionCodeGenerator implements ExtensionCodeGenerat
                 .addStatement("return ($T)existing", beanMeta.beanType())
                 .endControlFlow();
         //@formatter:on
-        addNewInstanceCode(builder, beanCodeElements);
+        builder.addCode(CommonCodeSnippets.createNewInstanceCode(beanCodeElements));
         builder.addStatement("$T.registerClone(this, clone)", DeepCloner.class);
         for (IBeanFieldMetaInfo fieldMeta : beanMeta.fieldMetaInfos()) {
             final String fieldName =
@@ -103,20 +90,6 @@ public class CloneableBeanExtensionCodeGenerator implements ExtensionCodeGenerat
                 .endControlFlow();
         //@formatter:on
         return builder.build();
-    }
-
-    private static void addNewInstanceCode(MethodSpec.Builder builder,
-            BeanCodeElements beanCodeElements) {
-        builder.addStatement("final $L clone = new $L()", beanCodeElements.beanClassName(),
-                beanCodeElements.beanClassName());
-        builder.addStatement("clone.$L = this.$L", CommonCodeSnippets.FACTORY_FIELD_NAME,
-                CommonCodeSnippets.FACTORY_FIELD_NAME);
-        if (beanCodeElements.hasCustomExtensions()) {
-            // new handler instances for the clone, like for a bean created by
-            // the factory
-            builder.addStatement("this.$L.initializeClone(clone)",
-                    CommonCodeSnippets.CUSTOM_EXTENSIONS_FIELD_NAME);
-        }
     }
 
     private static void addDeepCloneCodeForField(final MethodSpec.Builder builder,

@@ -187,6 +187,9 @@ public sealed interface ExtensionHandler
      * The handler can look at the new value, replace it or throw an exception
      * to reject it.
      * <p>
+     * Also called for withers like {@code withName(String)}, which set the new
+     * value in a copy of the bean. Then {@code beanInstance} is the copy.
+     * <p>
      * If several handlers are registered for a bean type, they are called in
      * the order in which they were registered (see the class description for
      * the order relative to the built-in extension interfaces).
@@ -214,7 +217,8 @@ public sealed interface ExtensionHandler
 
     /**
      * Called after a new bean and its handlers were created, also for clones
-     * created with {@link org.coliper.ibean.extension.CloneableBean}. Mainly useful for
+     * created with {@link org.coliper.ibean.extension.CloneableBean} and for
+     * copies created by withers. Mainly useful for
      * stateful handlers, which get a new instance for each bean and can, for
      * example, keep a reference to the bean here. Stateless handlers are
      * called as well, with each new bean.

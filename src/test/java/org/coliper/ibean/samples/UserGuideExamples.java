@@ -472,6 +472,135 @@ public class UserGuideExamples {
         assertThat(deep.getItems()).isNotSameAs(order.getItems());
     }
 
+    // ---- Withers -----------------------------------------------------------
+
+    public static interface PersonWithWithers {
+        String getName();
+
+        void setName(String name);
+
+        PersonWithWithers withName(String name);
+
+        LocalDate getDateOfBirth();
+
+        void setDateOfBirth(LocalDate dateOfBirth);
+
+        PersonWithWithers withDateOfBirth(LocalDate dateOfBirth);
+    }
+
+    @Test
+    public void withers() {
+        PersonWithWithers john = IBean.newOf(PersonWithWithers.class);
+        john.setName("John");
+        john.setDateOfBirth(LocalDate.of(1977, 1, 1));
+
+        PersonWithWithers paul = john.withName("Paul");
+        assertThat(paul.getName()).isEqualTo("Paul");
+        assertThat(paul.getDateOfBirth()).isEqualTo(LocalDate.of(1977, 1, 1));
+        assertThat(john.getName()).isEqualTo("John");
+
+        PersonWithWithers other =
+                john.withName("Paul").withDateOfBirth(LocalDate.of(1942, 6, 18));
+        assertThat(other.getName()).isEqualTo("Paul");
+        assertThat(other.getDateOfBirth()).isEqualTo(LocalDate.of(1942, 6, 18));
+    }
+
+    public static interface FluentPersonWithWither {
+        String name();
+
+        FluentPersonWithWither name(String name);
+
+        FluentPersonWithWither withName(String name);
+    }
+
+    @Test
+    public void withersFluentBeanStyle() {
+        IBean.setFactory(CodegenIBeanFactory.builder().withBeanStyleFluent().build());
+        FluentPersonWithWither john = IBean.newOf(FluentPersonWithWither.class).name("John");
+        FluentPersonWithWither paul = john.withName("Paul");
+        assertThat(paul.name()).isEqualTo("Paul");
+        assertThat(john.name()).isEqualTo("John");
+        assertThat(john.name("Ringo")).isSameAs(john);
+    }
+
+    public static interface Tagged<T> {
+        String getTag();
+
+        T withTag(String tag);
+    }
+
+    public static interface Document extends Tagged<Document> {
+    }
+
+    @Test
+    public void genericWither() {
+        Document document = IBean.newOf(Document.class).withTag("draft");
+        assertThat(document.getTag()).isEqualTo("draft");
+    }
+
+    public static interface ImmutableAddress {
+        String getStreet();
+
+        ImmutableAddress withStreet(String street);
+
+        String getCity();
+
+        ImmutableAddress withCity(String city);
+
+        public static interface Builder extends ImmutableAddress {
+            void setStreet(String s);
+
+            void setCity(String c);
+        }
+    }
+
+    @Test
+    public void withersInsteadOfSetters() {
+        ImmutableAddress address = IBean.newOf(ImmutableAddress.class)
+                .withStreet("Main Street 1").withCity("Springfield");
+        ImmutableAddress moved = address.withCity("Shelbyville");
+        assertThat(address.getCity()).isEqualTo("Springfield");
+        assertThat(moved.getCity()).isEqualTo("Shelbyville");
+        assertThat(moved.getStreet()).isEqualTo("Main Street 1");
+    }
+
+    @Test
+    public void withersAndBuilder() {
+        ImmutableAddress.Builder builder = IBean.newOf(ImmutableAddress.Builder.class);
+        builder.setStreet("Main Street 1");
+        builder.setCity("Springfield");
+        ImmutableAddress moved = builder.withCity("Shelbyville");
+        assertThat(moved).isInstanceOf(ImmutableAddress.Builder.class);
+        assertThat(moved.getStreet()).isEqualTo("Main Street 1");
+        assertThat(builder.getCity()).isEqualTo("Springfield");
+    }
+
+    public static interface Period extends CloneableBean<Period> {
+        LocalDate getStart();
+
+        void setStart(LocalDate start);
+
+        LocalDate getEnd();
+
+        void setEnd(LocalDate end);
+
+        default Period withRange(LocalDate start, LocalDate end) {
+            Period copy = clone();
+            copy.setStart(start);
+            copy.setEnd(end);
+            return copy;
+        }
+    }
+
+    @Test
+    public void changingDependentProperties() {
+        Period period = IBean.newOf(Period.class);
+        Period may = period.withRange(LocalDate.of(2026, 5, 1), LocalDate.of(2026, 5, 31));
+        assertThat(may.getStart()).isEqualTo(LocalDate.of(2026, 5, 1));
+        assertThat(may.getEnd()).isEqualTo(LocalDate.of(2026, 5, 31));
+        assertThat(period.getStart()).isNull();
+    }
+
     // ---- Configuration -----------------------------------------------------
 
     @Test
