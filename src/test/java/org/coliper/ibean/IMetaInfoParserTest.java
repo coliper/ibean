@@ -16,6 +16,7 @@ package org.coliper.ibean;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertSame;
 
@@ -40,17 +41,18 @@ public class IMetaInfoParserTest {
         assertEquals(getterName, meta.getterMethod().getName());
         assertSame(type, meta.getterMethod().getReturnType());
         assertEquals(0, meta.getterMethod().getParameterTypes().length);
-        assertEquals(setterName, meta.setterMethod().getName());
+        assertEquals(setterName, meta.setterMethod().get().getName());
         if (getterName.equals(setterName)) {
             // we "guess" fluent style
             assertSame(meta.getterMethod().getDeclaringClass(),
-                    meta.setterMethod().getReturnType());
+                    meta.setterMethod().get().getReturnType());
         } else {
             // classic style
-            assertSame(void.class, meta.setterMethod().getReturnType());
+            assertSame(void.class, meta.setterMethod().get().getReturnType());
         }
-        assertEquals(1, meta.setterMethod().getParameterTypes().length);
-        assertSame(type, meta.setterMethod().getParameterTypes()[0]);
+        assertFalse(meta.witherMethod().isPresent());
+        assertEquals(1, meta.setterMethod().get().getParameterTypes().length);
+        assertSame(type, meta.setterMethod().get().getParameterTypes()[0]);
     }
 
     private final IBeanMetaInfoParser parser;

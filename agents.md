@@ -87,7 +87,7 @@ Independent of the bean style, `Person withName(String n)` returns a shallow cop
 property. It can be declared in addition to the setter or instead of it:
 
 - Detected in `IBeanMetaInfoParser`, available as `IBeanFieldMetaInfo.witherMethod()`.
-  `setterMethod()` is `null` for fields that only have a wither.
+  `setterMethod()` is empty for fields that only have a wither.
 - Implemented in `SetterMethodsCodeGenerator` and `ProxyIBean`. Both must behave the same.
 
 ## Project Structure

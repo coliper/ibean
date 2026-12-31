@@ -125,11 +125,11 @@ public class IBeanFieldMetaInfo {
     /**
      * Provides the setter method in the bean type related to the field.
      * 
-     * @return a {@code Method} contained in the bean interface or {@code null}
-     *         if the field has no setter but only a wither
+     * @return a {@code Method} contained in the bean interface or an empty
+     *         {@code Optional} if the field has no setter but only a wither
      */
-    public Method setterMethod() {
-        return setterMethod;
+    public Optional<Method> setterMethod() {
+        return Optional.ofNullable(setterMethod);
     }
 
     /**
@@ -137,11 +137,11 @@ public class IBeanFieldMetaInfo {
      * is, the method that returns a copy of the bean with a new value of the
      * field.
      * 
-     * @return a {@code Method} contained in the bean interface or {@code null}
-     *         if the field has no wither
+     * @return a {@code Method} contained in the bean interface or an empty
+     *         {@code Optional} if the field has no wither
      */
-    public Method witherMethod() {
-        return witherMethod;
+    public Optional<Method> witherMethod() {
+        return Optional.ofNullable(witherMethod);
     }
 
     /**

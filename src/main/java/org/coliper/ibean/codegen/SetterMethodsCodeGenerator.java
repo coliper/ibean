@@ -14,6 +14,7 @@
 
 package org.coliper.ibean.codegen;
 
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -56,19 +57,17 @@ class SetterMethodsCodeGenerator {
         final List<MethodSpec> methods = new ArrayList<>();
         List<IBeanFieldMetaInfo> fields = metaInfo.fieldMetaInfos();
         for (IBeanFieldMetaInfo fieldMeta : fields) {
-            if (fieldMeta.setterMethod() != null) {
-                createSetterForField(methods, fieldMeta);
-            }
-            if (fieldMeta.witherMethod() != null) {
-                createWitherForField(methods, fieldMeta);
-            }
+            fieldMeta.setterMethod()
+                    .ifPresent(setter -> createSetterForField(methods, fieldMeta, setter));
+            fieldMeta.witherMethod()
+                    .ifPresent(wither -> createWitherForField(methods, fieldMeta, wither));
         }
         return methods;
     }
 
-    private void createSetterForField(final List<MethodSpec> methods,
-            IBeanFieldMetaInfo fieldMeta) {
-        Builder methodBuilder = JavaPoetUtil.methodSpecBuilderFromOverride(fieldMeta.setterMethod(),
+    private void createSetterForField(final List<MethodSpec> methods, IBeanFieldMetaInfo fieldMeta,
+            Method setter) {
+        Builder methodBuilder = JavaPoetUtil.methodSpecBuilderFromOverride(setter,
                 CommonCodeSnippets.SETTER_ARGUMENT_NAME);
         methodBuilder.addCode(this.createSetFieldCode(fieldMeta));
         methodBuilder.addCode(this.beanStyleHandler.createSetterEndBlock(fieldMeta));
@@ -79,12 +78,12 @@ class SetterMethodsCodeGenerator {
      * The setter code of extensions refers to "this". To apply it to the copy,
      * it is put into a private method that is called on the copy.
      */
-    private void createWitherForField(final List<MethodSpec> methods,
-            IBeanFieldMetaInfo fieldMeta) {
+    private void createWitherForField(final List<MethodSpec> methods, IBeanFieldMetaInfo fieldMeta,
+            Method wither) {
         final String initMethodName = CommonCodeSnippets.EXTENSION_SPECIFIC_FIELD_NAME_PREFIX
                 + "initCopyWith_" + fieldMeta.fieldName();
         methods.add(JavaPoetUtil
-                .methodSpecBuilderFromOverride(fieldMeta.witherMethod(),
+                .methodSpecBuilderFromOverride(wither,
                         CommonCodeSnippets.SETTER_ARGUMENT_NAME)
                 .addCode(CommonCodeSnippets.createShallowCopyCode(this.metaInfo, this.codeElements))
                 .addStatement("$N.$N($N)", CommonCodeSnippets.COPY_VARIABLE_NAME, initMethodName,

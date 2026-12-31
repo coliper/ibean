@@ -141,8 +141,9 @@ public class IBeanTypeMetaInfo<T> {
     public Optional<IBeanFieldMetaInfo> findFieldMetaWithMethod(Method method) {
         requireNonNull(method, "method");
         for (IBeanFieldMetaInfo fieldMeta : fieldMetaInfos) {
-            if (method.equals(fieldMeta.getterMethod()) || method.equals(fieldMeta.setterMethod())
-                    || method.equals(fieldMeta.witherMethod())) {
+            if (method.equals(fieldMeta.getterMethod())
+                    || fieldMeta.setterMethod().filter(method::equals).isPresent()
+                    || fieldMeta.witherMethod().filter(method::equals).isPresent()) {
                 return Optional.of(fieldMeta);
             }
         }

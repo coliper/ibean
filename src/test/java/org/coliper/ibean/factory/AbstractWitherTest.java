@@ -24,6 +24,7 @@ import java.util.Optional;
 import org.coliper.ibean.BeanStyle;
 import org.coliper.ibean.IBeanFactory;
 import org.coliper.ibean.IBeanFieldMetaInfo;
+import org.coliper.ibean.IBeanMetaInfoParser;
 import org.coliper.ibean.InvalidIBeanTypeException;
 import org.coliper.ibean.extension.Freezable;
 import org.coliper.ibean.extension.GsonSerializerDeserializerForIBeans;
@@ -181,6 +182,22 @@ public abstract class AbstractWitherTest extends AbstractFactoryTest {
         assertThat(bean).isEqualTo(empty.withSize(1.5).withName("x"));
         assertThat(bean.hashCode()).isEqualTo(empty.withSize(1.5).withName("x").hashCode());
         assertThat(bean.toString()).endsWith("WitherOnly[name=x,size=1.5]");
+    }
+
+    @Test
+    public void testMetaInfo() throws Exception {
+        final IBeanMetaInfoParser parser = new IBeanMetaInfoParser();
+        IBeanFieldMetaInfo meta = parser.parse(WitherOnly.class, BeanStyle.CLASSIC, List.of())
+                .findFieldMetaWithFieldName("name").get();
+        assertThat(meta.setterMethod()).isEmpty();
+        assertThat(meta.witherMethod())
+                .contains(WitherOnly.class.getMethod("withName", String.class));
+
+        meta = parser.parse(Both.class, BeanStyle.CLASSIC, List.of())
+                .findFieldMetaWithFieldName("comment").get();
+        assertThat(meta.setterMethod())
+                .contains(Both.class.getMethod("setComment", String.class));
+        assertThat(meta.witherMethod()).isEmpty();
     }
 
     // ---- inheritance

@@ -315,12 +315,12 @@ class ProxyIBean<T> implements InvocationHandler, IBeanFieldAccess {
             return this.handleGetter(proxy, meta);
         }
         checkState(args != null && args.length == 1);
-        if (method.equals(meta.witherMethod())) {
+        if (meta.witherMethod().filter(method::equals).isPresent()) {
             return this.handleWither(meta, args[0]);
         }
         // assuming we deal with a setter now
-        checkState(method.equals(meta.setterMethod()));
-        return this.handleSetter(proxy, meta, args[0]);
+        checkState(meta.setterMethod().filter(method::equals).isPresent());
+        return this.handleSetter(proxy, meta, method, args[0]);
     }
 
     private Object handleGetter(Object proxy, IBeanFieldMetaInfo fieldMeta) {
@@ -338,11 +338,11 @@ class ProxyIBean<T> implements InvocationHandler, IBeanFieldAccess {
         return fieldMeta.fieldType() != fieldMeta.getterMethod().getReturnType();
     }
 
-    private Object handleSetter(Object proxy, IBeanFieldMetaInfo fieldMeta, Object newValue) {
+    private Object handleSetter(Object proxy, IBeanFieldMetaInfo fieldMeta, Method setter,
+            Object newValue) {
         this.interceptAndSetFieldValue(proxy, fieldMeta, newValue);
-        if (fieldMeta.setterMethod().getReturnType() != void.class) {
-            return this.beanStyleHandler.createReturnValueForSetterCall(proxy,
-                    fieldMeta.setterMethod(), newValue);
+        if (setter.getReturnType() != void.class) {
+            return this.beanStyleHandler.createReturnValueForSetterCall(proxy, setter, newValue);
         }
         return null; // for void return type
     }
