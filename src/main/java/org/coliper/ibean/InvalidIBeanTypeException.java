@@ -17,7 +17,8 @@ package org.coliper.ibean;
 /**
  * Thrown when a type is used as bean interface that does not follow the rules
  * described in {@link IBeanFactory}. For example if the type is not an
- * interface, if a setter has no matching getter or if a method does not comply
+ * interface, if a setter or wither has no matching getter, if a getter has
+ * neither a setter nor a wither or if a method is no wither and does not comply
  * with the {@link BeanStyle} of the factory. The message names the type and the
  * reason.
  *

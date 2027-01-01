@@ -314,10 +314,13 @@ class ProxyIBean<T> implements InvocationHandler, IBeanFieldAccess {
             checkState(args == null || args.length == 0);
             return this.handleGetter(proxy, meta);
         }
-        // assuming we deal with a setter now
-        checkState(method.equals(meta.setterMethod()));
         checkState(args != null && args.length == 1);
-        return this.handleSetter(proxy, meta, args[0]);
+        if (meta.witherMethod().filter(method::equals).isPresent()) {
+            return this.handleWither(meta, args[0]);
+        }
+        // assuming we deal with a setter now
+        checkState(meta.setterMethod().filter(method::equals).isPresent());
+        return this.handleSetter(proxy, meta, method, args[0]);
     }
 
     private Object handleGetter(Object proxy, IBeanFieldMetaInfo fieldMeta) {
@@ -335,15 +338,33 @@ class ProxyIBean<T> implements InvocationHandler, IBeanFieldAccess {
         return fieldMeta.fieldType() != fieldMeta.getterMethod().getReturnType();
     }
 
-    private Object handleSetter(Object proxy, IBeanFieldMetaInfo fieldMeta, Object newValue) {
+    private Object handleSetter(Object proxy, IBeanFieldMetaInfo fieldMeta, Method setter,
+            Object newValue) {
+        this.interceptAndSetFieldValue(proxy, fieldMeta, newValue);
+        if (setter.getReturnType() != void.class) {
+            return this.beanStyleHandler.createReturnValueForSetterCall(proxy, setter, newValue);
+        }
+        return null; // for void return type
+    }
+
+    private void interceptAndSetFieldValue(Object proxy, IBeanFieldMetaInfo fieldMeta,
+            Object newValue) {
         Object modifiedValueByHandler = this.extendedInterfaceHandler
                 .interceptSetterCall(this.context, fieldMeta, newValue, proxy);
         this.setFieldValue(fieldMeta, modifiedValueByHandler);
-        if (fieldMeta.setterMethod().getReturnType() != void.class) {
-            return this.beanStyleHandler.createReturnValueForSetterCall(proxy,
-                    fieldMeta.setterMethod(), newValue);
-        }
-        return null; // for void return type
+    }
+
+    /*
+     * The field values are copied directly, so that extension handlers do not
+     * notice it. The copy has the initial extension state of a new bean. Only
+     * the new value is treated like in a setter call on the copy.
+     */
+    private Object handleWither(IBeanFieldMetaInfo fieldMeta, Object newValue) {
+        final Object copy = this.context.beanFactory().create(this.context.metaInfo().beanType());
+        final ProxyIBean<?> copyHandler = (ProxyIBean<?>) Proxy.getInvocationHandler(copy);
+        System.arraycopy(this.beanValues, 0, copyHandler.beanValues, 0, this.beanValues.length);
+        copyHandler.interceptAndSetFieldValue(copy, fieldMeta, newValue);
+        return copy;
     }
 
     /*

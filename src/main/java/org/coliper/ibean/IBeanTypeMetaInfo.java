@@ -130,19 +130,20 @@ public class IBeanTypeMetaInfo<T> {
 
     /**
      * Iterates over all contained {@code IBeanFieldMetaInfo} and returns the
-     * field meta info that contains the given method either as setter or as
-     * getter.
+     * field meta info that contains the given method as getter, setter or
+     * wither.
      * 
      * @param method
-     *            the getter or setter to search for
+     *            the getter, setter or wither to search for
      * @return the field meta info or an empty {@code Optional} if no field info
      *         matches
      */
     public Optional<IBeanFieldMetaInfo> findFieldMetaWithMethod(Method method) {
         requireNonNull(method, "method");
         for (IBeanFieldMetaInfo fieldMeta : fieldMetaInfos) {
-            if (fieldMeta.setterMethod().equals(method)
-                    || fieldMeta.getterMethod().equals(method)) {
+            if (method.equals(fieldMeta.getterMethod())
+                    || fieldMeta.setterMethod().filter(method::equals).isPresent()
+                    || fieldMeta.witherMethod().filter(method::equals).isPresent()) {
                 return Optional.of(fieldMeta);
             }
         }

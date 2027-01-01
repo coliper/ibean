@@ -82,6 +82,14 @@ Person person = IBean.newOf(Person.class)
     .dateOfBirth(LocalDate.of(1977, 1, 1));
 ```
 
+### 4. Withers
+Independent of the bean style, `Person withName(String n)` returns a shallow copy with one changed
+property. It can be declared in addition to the setter or instead of it:
+
+- Detected in `IBeanMetaInfoParser`, available as `IBeanFieldMetaInfo.witherMethod()`.
+  `setterMethod()` is empty for fields that only have a wither.
+- Implemented in `SetterMethodsCodeGenerator` and `ProxyIBean`. Both must behave the same.
+
 ## Project Structure
 
 ### Source Organization

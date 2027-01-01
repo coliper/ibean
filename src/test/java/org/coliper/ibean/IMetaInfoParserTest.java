@@ -16,14 +16,17 @@ package org.coliper.ibean;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertSame;
 
 import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.Method;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Date;
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.Test;
 
@@ -40,17 +43,18 @@ public class IMetaInfoParserTest {
         assertEquals(getterName, meta.getterMethod().getName());
         assertSame(type, meta.getterMethod().getReturnType());
         assertEquals(0, meta.getterMethod().getParameterTypes().length);
-        assertEquals(setterName, meta.setterMethod().getName());
+        assertEquals(setterName, meta.setterMethod().get().getName());
         if (getterName.equals(setterName)) {
             // we "guess" fluent style
             assertSame(meta.getterMethod().getDeclaringClass(),
-                    meta.setterMethod().getReturnType());
+                    meta.setterMethod().get().getReturnType());
         } else {
             // classic style
-            assertSame(void.class, meta.setterMethod().getReturnType());
+            assertSame(void.class, meta.setterMethod().get().getReturnType());
         }
-        assertEquals(1, meta.setterMethod().getParameterTypes().length);
-        assertSame(type, meta.setterMethod().getParameterTypes()[0]);
+        assertFalse(meta.witherMethod().isPresent());
+        assertEquals(1, meta.setterMethod().get().getParameterTypes().length);
+        assertSame(type, meta.setterMethod().get().getParameterTypes()[0]);
     }
 
     private final IBeanMetaInfoParser parser;
@@ -259,5 +263,221 @@ public class IMetaInfoParserTest {
                 .parse(BeanTypeWithCustomEquals.class, BeanStyle.CLASSIC, Collections.emptyList());
         assertThat(meta.customEqualsMethod().get().getName()).isEqualTo("_equals");
         assertThat(meta.customHashCodeMethod().get().getName()).isEqualTo("_hashCode");
+    }
+
+    private static void checkFieldInfoWithWither(IBeanFieldMetaInfo meta, String fieldName,
+            Class<?> type, String getterName, String setterName, String witherName) {
+        assertEquals(fieldName, meta.fieldName());
+        assertSame(type, meta.fieldType());
+        assertEquals(getterName, meta.getterMethod().getName());
+        assertThat(meta.setterMethod().map(Method::getName))
+                .isEqualTo(Optional.ofNullable(setterName));
+        assertEquals(witherName, meta.witherMethod().get().getName());
+        assertThat(meta.witherMethod().get().getParameterTypes()).containsExactly(type);
+    }
+
+    private List<IBeanFieldMetaInfo> parseFields(Class<?> beanType, BeanStyle beanStyle) {
+        return this.parser.parse(beanType, beanStyle, Collections.emptyList()).fieldMetaInfos();
+    }
+
+    // @formatter:off
+    public static interface ClassicWithers {
+        // setter and wither
+        boolean isActive();
+        void setActive(boolean b);
+        ClassicWithers withActive(boolean b);
+
+        // setter only
+        int getAge();
+        void setAge(int i);
+
+        // wither only
+        String getName();
+        ClassicWithers withName(String s);
+
+        // varargs are arrays, generic types are compared by their raw type
+        long[] getNumbers();
+        ClassicWithers withNumbers(long... n);
+        List<String> getTags();
+        ClassicWithers withTags(List<String> l);
+
+        // only the first character of a name is converted, like for setters
+        String getURL();
+        void setURL(String s);
+        ClassicWithers withURL(String s);
+
+        // shortest possible name
+        Integer getX();
+        ClassicWithers withX(Integer i);
+    }
+    // @formatter:on
+
+    @Test
+    public void testWithersClassic() {
+        final List<IBeanFieldMetaInfo> fields =
+                parseFields(ClassicWithers.class, BeanStyle.CLASSIC);
+        assertEquals(7, fields.size());
+        checkFieldInfoWithWither(fields.get(0), "active", boolean.class, "isActive", "setActive",
+                "withActive");
+        checkFieldInfo(fields.get(1), "age", int.class, "getAge", "setAge");
+        checkFieldInfoWithWither(fields.get(2), "name", String.class, "getName", null, "withName");
+        checkFieldInfoWithWither(fields.get(3), "numbers", long[].class, "getNumbers", null,
+                "withNumbers");
+        checkFieldInfoWithWither(fields.get(4), "tags", List.class, "getTags", null, "withTags");
+        checkFieldInfoWithWither(fields.get(5), "uRL", String.class, "getURL", "setURL",
+                "withURL");
+        checkFieldInfoWithWither(fields.get(6), "x", Integer.class, "getX", null, "withX");
+    }
+
+    @Test
+    public void testFindFieldMetaWithWither() throws Exception {
+        final Method wither = ClassicWithers.class.getMethod("withName", String.class);
+        assertThat(this.parser
+                .parse(ClassicWithers.class, BeanStyle.CLASSIC, Collections.emptyList())
+                .findFieldMetaWithMethod(wither).get().fieldName()).isEqualTo("name");
+    }
+
+    // @formatter:off
+    public static interface OptionalWithers {
+        Optional<String> getCity();
+        OptionalWithers withCity(String s);
+
+        Optional<String> getName();
+        void setName(String s);
+        OptionalWithers withName(String s);
+    }
+    // @formatter:on
+
+    @Test
+    public void testWithersWithOptionalGetter() {
+        final List<IBeanFieldMetaInfo> fields =
+                parseFields(OptionalWithers.class, BeanStyle.CLASSIC_WITH_OPTIONAL);
+        assertEquals(2, fields.size());
+        checkFieldInfoWithWither(fields.get(0), "city", String.class, "getCity", null, "withCity");
+        checkFieldInfoWithWither(fields.get(1), "name", String.class, "getName", "setName",
+                "withName");
+        assertThat(fields).allMatch(IBeanFieldMetaInfo::hasOptionalSupport);
+    }
+
+    // @formatter:off
+    public static interface FluentWithers {
+        // fluent field names may start with upper case
+        String URL();
+        FluentWithers withURL(String s);
+
+        Optional<String> city();
+        FluentWithers withCity(String s);
+
+        String name();
+        FluentWithers name(String s);
+        FluentWithers withName(String s);
+
+        // setters of properties whose names start with "with", no withers
+        String with();
+        FluentWithers with(String s);
+        String withTax();
+        FluentWithers withTax(String s);
+        String withdrawal();
+        FluentWithers withdrawal(String s);
+
+        // such a property can have a wither, too
+        FluentWithers withWithTax(String s);
+    }
+    // @formatter:on
+
+    @Test
+    public void testWithersFluent() {
+        final List<IBeanFieldMetaInfo> fields = parseFields(FluentWithers.class, BeanStyle.FLUENT);
+        assertEquals(6, fields.size());
+        checkFieldInfoWithWither(fields.get(0), "URL", String.class, "URL", null, "withURL");
+        checkFieldInfoWithWither(fields.get(1), "city", String.class, "city", null, "withCity");
+        checkFieldInfoWithWither(fields.get(2), "name", String.class, "name", "name", "withName");
+        checkFieldInfo(fields.get(3), "with", String.class, "with", "with");
+        checkFieldInfoWithWither(fields.get(4), "withTax", String.class, "withTax", "withTax",
+                "withWithTax");
+        checkFieldInfo(fields.get(5), "withdrawal", String.class, "withdrawal", "withdrawal");
+    }
+
+    // @formatter:off
+    public static interface WitherBase {
+        String getName();
+        WitherBase withName(String s);
+    }
+
+    public static interface InheritedWither extends WitherBase {
+    }
+
+    public static interface CovariantWither extends WitherBase {
+        @Override
+        CovariantWither withName(String s);
+    }
+
+    public static interface GenericWither<T> {
+        String getName();
+        T withName(String s);
+    }
+
+    public static interface BoundWither extends GenericWither<BoundWither> {
+    }
+
+    public static interface SubOfBoundWither extends BoundWither {
+    }
+
+    public static interface OnlyGetter {
+        String getName();
+    }
+
+    public static interface OnlyWither {
+        OnlyWither withName(String s);
+    }
+
+    public static interface SeparateGetterAndWither extends OnlyGetter, OnlyWither {
+    }
+
+    public static interface SetterInSubInterface extends WitherBase {
+        void setName(String s);
+    }
+    // @formatter:on
+
+    private void checkNameWither(Class<?> beanType, String setterName, Class<?> returnType) {
+        final List<IBeanFieldMetaInfo> fields = parseFields(beanType, BeanStyle.CLASSIC);
+        assertEquals(1, fields.size());
+        checkFieldInfoWithWither(fields.get(0), "name", String.class, "getName", setterName,
+                "withName");
+        assertSame(returnType, fields.get(0).witherMethod().get().getReturnType());
+    }
+
+    @Test
+    public void testInheritedWithers() {
+        checkNameWither(WitherBase.class, null, WitherBase.class);
+        checkNameWither(InheritedWither.class, null, WitherBase.class);
+        checkNameWither(CovariantWither.class, null, CovariantWither.class);
+        checkNameWither(BoundWither.class, null, Object.class);
+        checkNameWither(SubOfBoundWither.class, null, Object.class);
+        checkNameWither(SeparateGetterAndWither.class, null, OnlyWither.class);
+        checkNameWither(SetterInSubInterface.class, "setName", WitherBase.class);
+    }
+
+    // @formatter:off
+    public static interface ExtensionWithWither {
+        ExtensionWithWither withSomething(int i);
+    }
+
+    public static interface NoWithers extends ExtensionWithWither {
+        String getName();
+        void setName(String s);
+
+        default NoWithers withName(String s) { return null; }
+        default NoWithers withOther(String s) { return null; }
+        static NoWithers withStatic(String s) { return null; }
+    }
+    // @formatter:on
+
+    @Test
+    public void testDefaultStaticAndIgnoredMethodsAreNoWithers() {
+        final List<IBeanFieldMetaInfo> fields = this.parser.parse(NoWithers.class,
+                BeanStyle.CLASSIC, Arrays.asList(ExtensionWithWither.class)).fieldMetaInfos();
+        assertEquals(1, fields.size());
+        checkFieldInfo(fields.get(0), "name", String.class, "getName", "setName");
     }
 }

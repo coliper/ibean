@@ -25,7 +25,7 @@ import org.coliper.ibean.util.ReflectionUtil;
 
 /**
  * Meta information about a single property ("field") of a bean interface: its
- * name, type, getter and setter. Part of an {@link IBeanTypeMetaInfo}.
+ * name, type, getter, setter and wither. Part of an {@link IBeanTypeMetaInfo}.
  * Instances are immutable.
  *
  * @author alex@coliper.org
@@ -35,11 +35,12 @@ public class IBeanFieldMetaInfo {
     private final Class<?> fieldType;
     private final Method getterMethod;
     private final Method setterMethod;
+    private final Method witherMethod;
     private final int ordinal;
 
     /**
-     * Creates a new {@code IBeanFieldMetaInfo} by providing all required meta
-     * information.
+     * Creates a new {@code IBeanFieldMetaInfo} for a field with getter and
+     * setter but without wither.
      * 
      * @param fieldName
      *            the case-sensitive name of the field
@@ -55,13 +56,42 @@ public class IBeanFieldMetaInfo {
      */
     public IBeanFieldMetaInfo(String fieldName, Class<?> fieldType, Method getterMethod,
             Method setterMethod, int ordinal) {
+        this(fieldName, fieldType, getterMethod, requireNonNull(setterMethod, "setterMethod"),
+                null, ordinal);
+    }
+
+    /**
+     * Creates a new {@code IBeanFieldMetaInfo} by providing all meta
+     * information. At least one of {@code setterMethod} and
+     * {@code witherMethod} is required.
+     * 
+     * @param fieldName
+     *            the case-sensitive name of the field
+     * @param fieldType
+     *            the type of the field
+     * @param getterMethod
+     *            the related getter method in the bean type
+     * @param setterMethod
+     *            the related setter method in the bean type; may be
+     *            {@code null} if there is a wither
+     * @param witherMethod
+     *            the related wither method in the bean type; may be
+     *            {@code null} if there is a setter
+     * @param ordinal
+     *            the sorting index of the field within its
+     *            {@link IBeanTypeMetaInfo}
+     */
+    public IBeanFieldMetaInfo(String fieldName, Class<?> fieldType, Method getterMethod,
+            Method setterMethod, Method witherMethod, int ordinal) {
         requireNonNull(fieldName, "fieldName");
         requireNonNull(fieldType, "fieldType");
         requireNonNull(getterMethod, "getterMethod");
-        requireNonNull(setterMethod, "setterMethod");
+        checkArgument(setterMethod != null || witherMethod != null,
+                "either setterMethod or witherMethod is required");
         checkArgument(
-                ReflectionUtil.areClassesRelated(getterMethod.getDeclaringClass(),
-                        setterMethod.getDeclaringClass()),
+                setterMethod == null
+                        || ReflectionUtil.areClassesRelated(getterMethod.getDeclaringClass(),
+                                setterMethod.getDeclaringClass()),
                 "getterMethod and setterMethod must belong to the same class or class hierarchy");
         checkArgument(ordinal >= 0, "ordinal must be a positive integer");
 
@@ -69,6 +99,7 @@ public class IBeanFieldMetaInfo {
         this.fieldType = fieldType;
         this.getterMethod = getterMethod;
         this.setterMethod = setterMethod;
+        this.witherMethod = witherMethod;
         this.ordinal = ordinal;
     }
 
@@ -94,10 +125,23 @@ public class IBeanFieldMetaInfo {
     /**
      * Provides the setter method in the bean type related to the field.
      * 
-     * @return a {@code Method} contained in the bean interface
+     * @return a {@code Method} contained in the bean interface or an empty
+     *         {@code Optional} if the field has no setter but only a wither
      */
-    public Method setterMethod() {
-        return setterMethod;
+    public Optional<Method> setterMethod() {
+        return Optional.ofNullable(setterMethod);
+    }
+
+    /**
+     * Provides the wither method in the bean type related to the field, that
+     * is, the method that returns a copy of the bean with a new value of the
+     * field.
+     * 
+     * @return a {@code Method} contained in the bean interface or an empty
+     *         {@code Optional} if the field has no wither
+     */
+    public Optional<Method> witherMethod() {
+        return Optional.ofNullable(witherMethod);
     }
 
     /**
@@ -142,7 +186,7 @@ public class IBeanFieldMetaInfo {
     public String toString() {
         return "IBeanFieldMetaInfo [fieldName=" + fieldName + ", ordinal=" + ordinal
                 + ", fieldType=" + fieldType + ", getterMethod=" + getterMethod + ", setterMethod="
-                + setterMethod + "]";
+                + setterMethod + ", witherMethod=" + witherMethod + "]";
     }
 
     /*
@@ -169,7 +213,8 @@ public class IBeanFieldMetaInfo {
      */
     @Override
     public boolean equals(Object obj) {
-        return EqualsBuilder.reflectionEquals(this, obj, "getterMethod", "setterMethod");
+        return EqualsBuilder.reflectionEquals(this, obj, "getterMethod", "setterMethod",
+                "witherMethod");
     }
 
 }

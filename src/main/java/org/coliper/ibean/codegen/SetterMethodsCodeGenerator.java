@@ -14,8 +14,11 @@
 
 package org.coliper.ibean.codegen;
 
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
+
+import javax.lang.model.element.Modifier;
 
 import org.coliper.ibean.IBeanFieldMetaInfo;
 import org.coliper.ibean.IBeanTypeMetaInfo;
@@ -54,16 +57,45 @@ class SetterMethodsCodeGenerator {
         final List<MethodSpec> methods = new ArrayList<>();
         List<IBeanFieldMetaInfo> fields = metaInfo.fieldMetaInfos();
         for (IBeanFieldMetaInfo fieldMeta : fields) {
-            createSetterForField(methods, fieldMeta);
+            fieldMeta.setterMethod()
+                    .ifPresent(setter -> createSetterForField(methods, fieldMeta, setter));
+            fieldMeta.witherMethod()
+                    .ifPresent(wither -> createWitherForField(methods, fieldMeta, wither));
         }
         return methods;
     }
 
-    private void createSetterForField(final List<MethodSpec> methods,
-            IBeanFieldMetaInfo fieldMeta) {
-        final String fieldName = codeElements.fieldNameFromPropertyName(fieldMeta.fieldName());
-        Builder methodBuilder = JavaPoetUtil.methodSpecBuilderFromOverride(fieldMeta.setterMethod(),
+    private void createSetterForField(final List<MethodSpec> methods, IBeanFieldMetaInfo fieldMeta,
+            Method setter) {
+        Builder methodBuilder = JavaPoetUtil.methodSpecBuilderFromOverride(setter,
                 CommonCodeSnippets.SETTER_ARGUMENT_NAME);
+        methodBuilder.addCode(this.createSetFieldCode(fieldMeta));
+        methodBuilder.addCode(this.beanStyleHandler.createSetterEndBlock(fieldMeta));
+        methods.add(methodBuilder.build());
+    }
+
+    /*
+     * The setter code of extensions refers to "this". To apply it to the copy,
+     * it is put into a private method that is called on the copy.
+     */
+    private void createWitherForField(final List<MethodSpec> methods, IBeanFieldMetaInfo fieldMeta,
+            Method wither) {
+        final String initMethodName = CommonCodeSnippets.EXTENSION_SPECIFIC_FIELD_NAME_PREFIX
+                + "initCopyWith_" + fieldMeta.fieldName();
+        methods.add(JavaPoetUtil
+                .methodSpecBuilderFromOverride(wither,
+                        CommonCodeSnippets.SETTER_ARGUMENT_NAME)
+                .addCode(CommonCodeSnippets.createShallowCopyCode(this.metaInfo, this.codeElements))
+                .addStatement("$N.$N($N)", CommonCodeSnippets.COPY_VARIABLE_NAME, initMethodName,
+                        CommonCodeSnippets.SETTER_ARGUMENT_NAME)
+                .addStatement("return $N", CommonCodeSnippets.COPY_VARIABLE_NAME).build());
+        methods.add(MethodSpec.methodBuilder(initMethodName).addModifiers(Modifier.PRIVATE)
+                .addParameter(fieldMeta.fieldType(), CommonCodeSnippets.SETTER_ARGUMENT_NAME)
+                .addCode(this.createSetFieldCode(fieldMeta)).build());
+    }
+
+    private CodeBlock createSetFieldCode(IBeanFieldMetaInfo fieldMeta) {
+        final String fieldName = codeElements.fieldNameFromPropertyName(fieldMeta.fieldName());
         CodeBlock.Builder codeBlockBuilder = CodeBlock.builder();
         codeBlockBuilder.addStatement("$T $L = $L", fieldMeta.fieldType(),
                 CommonCodeSnippets.TEMP_VALUE_VARIABLE_NAME,
@@ -73,9 +105,7 @@ class SetterMethodsCodeGenerator {
         }
         codeBlockBuilder.addStatement("$L = $L", fieldName,
                 CommonCodeSnippets.TEMP_VALUE_VARIABLE_NAME);
-        codeBlockBuilder.add(this.beanStyleHandler.createSetterEndBlock(fieldMeta));
-        methodBuilder.addCode(codeBlockBuilder.build());
-        methods.add(methodBuilder.build());
+        return codeBlockBuilder.build();
     }
 
 }

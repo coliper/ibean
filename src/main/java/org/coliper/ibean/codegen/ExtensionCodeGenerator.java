@@ -69,7 +69,8 @@ public interface ExtensionCodeGenerator {
      * Creates code inserted into a setter, before the field is set. When it
      * runs, the new value is available in local variable
      * {@value CommonCodeSnippets#TEMP_VALUE_VARIABLE_NAME} of the field type.
-     * The code may check or replace this value or throw an exception.
+     * The code may check or replace this value or throw an exception. For
+     * withers the same code is used, applied to the copy of the bean.
      *
      * @param fieldMeta
      *            the field the setter belongs to
