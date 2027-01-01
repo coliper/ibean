@@ -111,7 +111,7 @@ supports all built-in extension interfaces. How to change this is described in
 
 ### Getters and Setters
 
-Each property of a bean is defined by a **pair of a getter and a setter**. Both must use the
+A property of a bean is usually defined by a **pair of a getter and a setter**. Both must use the
 same type. In the default bean style a property `name` of type `String` looks like this:
 
 ```Java
@@ -142,7 +142,9 @@ A bean interface is valid if
   an [extension interface](#extension-interfaces),
 * every getter has a matching setter or wither, and every setter and wither has a matching getter,
 * getter, setter and wither of a property use exactly the same type. For example a `long` getter does
-  not match an `int` setter, and a `boolean` getter does not match a `Boolean` setter.
+  not match an `int` setter, and a `boolean` getter does not match a `Boolean` setter. Only getters
+  may return an `Optional` of this type, if the
+  [bean style supports it](#bean-styles-allowing-optional-return-types).
 
 Invalid interfaces are rejected with an `InvalidIBeanTypeException` when you create a bean:
 
@@ -187,7 +189,7 @@ interfaces can extend several interfaces, you can combine as many parts as you n
 
 ### Default Methods
 
-Default methods are not treated as getters or setters, so you can use them to add derived
+Default methods are not treated as getters, setters or withers, so you can use them to add derived
 values or small pieces of logic:
 
 ```Java
@@ -232,7 +234,7 @@ builder.setStreet("Main Street 1");
 builder.setCity("Springfield");
 Address address = builder;     // hand out the read-only view
 
-IBean.newOf(Address.class);    // throws InvalidIBeanTypeException: no setters
+IBean.newOf(Address.class);    // throws InvalidIBeanTypeException: no setters or withers
 ```
 
 This pattern becomes even more useful with fluent setters, see [Bean Styles](#bean-styles).
@@ -364,6 +366,7 @@ value for the repeated bean, `equals()` treats the repeated comparison as not eq
 ## Bean Styles
 
 A *bean style* defines how getters and setters are named and which signatures they have.
+[Withers](#wither-methods) look the same in all bean styles.
 *IBean* has three built-in bean styles. You choose one when configuring the factory (see
 [Configuring IBean](#configuring-ibean)). The default is the classic JavaBean style.
 

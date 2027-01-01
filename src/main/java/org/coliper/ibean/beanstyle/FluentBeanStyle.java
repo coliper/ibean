@@ -20,6 +20,7 @@ import java.lang.reflect.Method;
 import java.util.Optional;
 
 import org.coliper.ibean.BeanStyle;
+import org.coliper.ibean.IBeanFactory;
 import org.coliper.ibean.InvalidIBeanTypeException;
 import org.coliper.ibean.util.ReflectionUtil;
 
@@ -54,6 +55,11 @@ import org.coliper.ibean.util.ReflectionUtil;
  *
  * A getter returning {@code Optional} returns an empty {@code Optional} if the
  * property value is {@code null}.
+ * <p>
+ * In addition to the setter or instead of it a property can have a wither like
+ * {@code Address withCity(String city)}, see {@link IBeanFactory}.
+ * If there is also a getter {@code withCity()}, the method is the setter of
+ * property "withCity" instead.
  * <p>
  * As every abstract method without parameters counts as a getter, a bean
  * interface can not have other abstract methods. Use default methods for

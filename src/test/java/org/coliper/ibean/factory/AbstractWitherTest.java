@@ -24,7 +24,6 @@ import java.util.Optional;
 import org.coliper.ibean.BeanStyle;
 import org.coliper.ibean.IBeanFactory;
 import org.coliper.ibean.IBeanFieldMetaInfo;
-import org.coliper.ibean.IBeanMetaInfoParser;
 import org.coliper.ibean.InvalidIBeanTypeException;
 import org.coliper.ibean.extension.Freezable;
 import org.coliper.ibean.extension.GsonSerializerDeserializerForIBeans;
@@ -182,22 +181,6 @@ public abstract class AbstractWitherTest extends AbstractFactoryTest {
         assertThat(bean).isEqualTo(empty.withSize(1.5).withName("x"));
         assertThat(bean.hashCode()).isEqualTo(empty.withSize(1.5).withName("x").hashCode());
         assertThat(bean.toString()).endsWith("WitherOnly[name=x,size=1.5]");
-    }
-
-    @Test
-    public void testMetaInfo() throws Exception {
-        final IBeanMetaInfoParser parser = new IBeanMetaInfoParser();
-        IBeanFieldMetaInfo meta = parser.parse(WitherOnly.class, BeanStyle.CLASSIC, List.of())
-                .findFieldMetaWithFieldName("name").get();
-        assertThat(meta.setterMethod()).isEmpty();
-        assertThat(meta.witherMethod())
-                .contains(WitherOnly.class.getMethod("withName", String.class));
-
-        meta = parser.parse(Both.class, BeanStyle.CLASSIC, List.of())
-                .findFieldMetaWithFieldName("comment").get();
-        assertThat(meta.setterMethod())
-                .contains(Both.class.getMethod("setComment", String.class));
-        assertThat(meta.witherMethod()).isEmpty();
     }
 
     // ---- inheritance
@@ -458,69 +441,18 @@ public abstract class AbstractWitherTest extends AbstractFactoryTest {
                 .isEqualTo(bean);
     }
 
-    // ---- invalid bean types
+    // ---- invalid bean types, see IMetaInfoParserInvalidBeanTypesTest for all rules
 
     // @formatter:off
     public static interface NoGetter {
-        String getName();
-        void setName(String s);
-        NoGetter withNme(String s);
-    }
-
-    public static interface WrongType {
-        long getAge();
-        void setAge(long l);
-        WrongType withAge(int i);
-    }
-
-    public static interface WrongTypeNoSetter {
-        long getAge();
-        WrongTypeNoSetter withAge(int i);
-    }
-
-    public static interface WrongReturnType {
-        String getName();
-        Named withName(String s);
-    }
-
-    public static interface VoidReturnType {
-        String getName();
-        void withName(String s);
-    }
-
-    public static interface SubReturnType {
-        String getName();
-        Sub withName(String s);
-
-        public static interface Sub extends SubReturnType {
-        }
-    }
-
-    public static interface WrongTypeVariable extends Tagged<Document> {
-    }
-
-    public static interface TwoParameters {
-        String getName();
-        TwoParameters withName(String s, String t);
+        NoGetter withName(String s);
     }
     // @formatter:on
 
-    private void assertInvalid(Class<?> beanType, String message) {
-        assertThatExceptionOfType(InvalidIBeanTypeException.class)
-                .isThrownBy(() -> this.factory.create(beanType)).withMessageContaining(message);
-    }
-
     @Test
-    public void testInvalidWithers() {
-        assertInvalid(NoGetter.class, "missing getter for wither");
-        assertInvalid(WrongType.class, "incompatible types");
-        assertInvalid(WrongTypeNoSetter.class, "incompatible types");
-        assertInvalid(WrongReturnType.class, "does not return the bean type");
-        assertInvalid(VoidReturnType.class, "does not return the bean type");
-        assertInvalid(SubReturnType.class, "does not return the bean type");
-        assertInvalid(WrongTypeVariable.class, "does not return the bean type");
-        assertInvalid(TwoParameters.class, "is not getter, setter or wither");
-        assertThat(this.factory.create(SubReturnType.Sub.class).withName("x").getName())
-                .isEqualTo("x");
+    public void testInvalidWither() {
+        assertThatExceptionOfType(InvalidIBeanTypeException.class)
+                .isThrownBy(() -> this.factory.create(NoGetter.class))
+                .withMessageContaining("missing getter for wither");
     }
 }

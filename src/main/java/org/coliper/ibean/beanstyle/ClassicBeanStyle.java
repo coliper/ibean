@@ -20,6 +20,7 @@ import static java.util.Objects.requireNonNull;
 import java.lang.reflect.Method;
 
 import org.coliper.ibean.BeanStyle;
+import org.coliper.ibean.IBeanFactory;
 import org.coliper.ibean.InvalidIBeanTypeException;
 
 /**
@@ -49,6 +50,9 @@ import org.coliper.ibean.InvalidIBeanTypeException;
  * </code>
  * </pre>
  *
+ * In addition to the setter or instead of it a property can have a wither like
+ * {@code Address withZipCode(String zipCode)}, see {@link IBeanFactory}.
+ * <p>
  * A variant that also allows getters returning {@code Optional} is
  * {@link ClassicBeanStyleWithOptionalSupport}.
  *

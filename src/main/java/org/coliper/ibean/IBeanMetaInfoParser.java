@@ -60,11 +60,15 @@ public class IBeanMetaInfoParser {
      * given {@link BeanStyle} or withers, except the methods of
      * {@code ignorableSuperInterfaces},</li>
      * <li>every getter has a matching setter or wither, or both, and every
-     * setter and wither has a matching getter and</li>
+     * setter and wither has a matching getter,</li>
+     * <li>getter, setter and wither of a field use the same type, except that
+     * the getter may return an {@code Optional} of it if the bean style allows
+     * it, and</li>
      * <li>it has at most one default method {@code _equals} with one parameter
      * and at most one default method {@code _hashCode} without parameters.</li>
      * </ul>
-     * Default and static methods are ignored otherwise. The fields of the
+     * Default and static methods are ignored otherwise, also if they are named
+     * like a wither. The fields of the
      * result are sorted by name.
      * <p>
      * Withers are independent of the bean style: a wither is named "with" plus
@@ -83,7 +87,7 @@ public class IBeanMetaInfoParser {
      * @param ignorableSuperInterfaces
      *            a list of super interfaces of the provided {@code beanType}
      *            whose methods should be excluded from being considered as
-     *            getters and setters. These interfaces are typically extension
+     *            getters, setters and withers. These interfaces are typically extension
      *            interfaces like {@link Freezable}.
      * @param <T>
      *            generic type {@code T} is the bean class provided with
